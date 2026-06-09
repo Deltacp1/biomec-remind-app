@@ -42,10 +42,10 @@ const importanceConfig: Record<
   Importance,
   { bg: string; text: string }
 > = {
-  Baixa: { bg: "bg-importance-low", text: "text-importance-low-text" },
-  Média: { bg: "bg-importance-medium", text: "text-importance-medium-text" },
-  Alta: { bg: "bg-importance-high", text: "text-importance-high-text" },
-  Urgente: { bg: "bg-importance-urgent", text: "text-importance-urgent-text" },
+  Baixa: { bg: "bg-[#22C55E]", text: "text-white" },
+  Média: { bg: "bg-[#D97706]", text: "text-white" },
+  Alta: { bg: "bg-[#F97316]", text: "text-white" },
+  Urgente: { bg: "bg-[#EF4444]", text: "text-white" },
 };
 
 function formatDateBR(dateStr: string): string {
@@ -127,7 +127,7 @@ function Index() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f8f9fa]">
+    <div className="flex min-h-screen flex-col bg-[#F3F4F6]">
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -295,10 +295,10 @@ function Index() {
                       urgent && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
-                    <h3 className="text-base font-bold text-gray-900 leading-snug">
+                    <h3 className="text-base font-bold text-[#1a1a1a] leading-snug">
                       {activity.title}
                     </h3>
-                    <p className="mt-2 text-sm text-gray-800 leading-relaxed">
+                    <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
                       {activity.description}
                     </p>
 
@@ -314,13 +314,13 @@ function Index() {
                       </span>
                     </div>
 
-                    <div className="mt-3 space-y-1 text-xs text-gray-800">
+                    <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
                       <p>
-                        <span className="font-medium text-gray-900">• Responsável:</span>{" "}
+                        <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
                         {activity.responsible}
                       </p>
                       <p>
-                        <span className="font-medium text-gray-900">• Data:</span>{" "}
+                        <span className="font-medium text-[#1a1a1a]">• Data:</span>{" "}
                         {formatDateBR(activity.date)}
                       </p>
                     </div>
