@@ -221,7 +221,7 @@ function Index() {
                     value={form.date}
                     onChange={(e) => handleChange("date", e.target.value)}
                     className={cn(
-                      "mt-1.5",
+                      "mt-1.5 min-h-[44px]",
                       errors.date && "border-red-500 focus-visible:ring-red-500"
                     )}
                   />
