@@ -182,7 +182,7 @@ function Index() {
                   placeholder="Descreva os detalhes da atividade"
                   rows={3}
                   className={cn(
-                    "mt-1.5 resize-none",
+                    "mt-1.5 min-h-[44px] resize-none",
                     errors.description && "border-red-500 focus-visible:ring-red-500"
                   )}
                 />
