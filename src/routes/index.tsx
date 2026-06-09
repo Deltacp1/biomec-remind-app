@@ -42,10 +42,10 @@ const importanceConfig: Record<
   Importance,
   { bg: string; text: string }
 > = {
-  Baixa: { bg: "bg-importance-low", text: "text-importance-low-text" },
-  Média: { bg: "bg-importance-medium", text: "text-importance-medium-text" },
-  Alta: { bg: "bg-importance-high", text: "text-importance-high-text" },
-  Urgente: { bg: "bg-importance-urgent", text: "text-importance-urgent-text" },
+  Baixa: { bg: "bg-[#22C55E]", text: "text-white" },
+  Média: { bg: "bg-[#D97706]", text: "text-white" },
+  Alta: { bg: "bg-[#F97316]", text: "text-white" },
+  Urgente: { bg: "bg-[#EF4444]", text: "text-white" },
 };
 
 function formatDateBR(dateStr: string): string {
