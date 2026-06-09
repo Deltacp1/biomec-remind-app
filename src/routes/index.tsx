@@ -162,7 +162,7 @@ function Index() {
                   onChange={(e) => handleChange("title", e.target.value)}
                   placeholder="Digite o título da atividade"
                   className={cn(
-                    "mt-1.5",
+                    "mt-1.5 min-h-[44px]",
                     errors.title && "border-red-500 focus-visible:ring-red-500"
                   )}
                 />
