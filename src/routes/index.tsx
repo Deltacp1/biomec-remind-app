@@ -314,13 +314,13 @@ function Index() {
                       </span>
                     </div>
 
-                    <div className="mt-3 space-y-1 text-xs text-gray-800">
+                    <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
                       <p>
-                        <span className="font-medium text-gray-900">• Responsável:</span>{" "}
+                        <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
                         {activity.responsible}
                       </p>
                       <p>
-                        <span className="font-medium text-gray-900">• Data:</span>{" "}
+                        <span className="font-medium text-[#1a1a1a]">• Data:</span>{" "}
                         {formatDateBR(activity.date)}
                       </p>
                     </div>
