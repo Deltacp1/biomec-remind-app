@@ -127,7 +127,7 @@ function Index() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f8f9fa]">
+    <div className="flex min-h-screen flex-col bg-[#F3F4F6]">
       {/* Header */}
       <header className="bg-white border-b border-gray-200">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
