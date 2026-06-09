@@ -260,10 +260,10 @@ function Index() {
                 )}
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex flex-col justify-end pt-2 sm:flex-row">
                 <Button
                   onClick={handleSubmit}
-                  className="bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90"
+                  className="w-full bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90 sm:w-auto"
                 >
                   Salvar atividade
                 </Button>
