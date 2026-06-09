@@ -202,7 +202,7 @@ function Index() {
                     onChange={(e) => handleChange("responsible", e.target.value)}
                     placeholder="Nome do responsável"
                     className={cn(
-                      "mt-1.5",
+                      "mt-1.5 min-h-[44px]",
                       errors.responsible && "border-red-500 focus-visible:ring-red-500"
                     )}
                   />
