@@ -295,10 +295,10 @@ function Index() {
                       urgent && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
-                    <h3 className="text-base font-bold text-gray-900 leading-snug">
+                    <h3 className="text-base font-bold text-[#1a1a1a] leading-snug">
                       {activity.title}
                     </h3>
-                    <p className="mt-2 text-sm text-gray-800 leading-relaxed">
+                    <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
                       {activity.description}
                     </p>
 
