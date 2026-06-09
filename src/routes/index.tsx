@@ -242,7 +242,7 @@ function Index() {
                   <SelectTrigger
                     id="importance"
                     className={cn(
-                      "mt-1.5 w-full",
+                      "mt-1.5 w-full min-h-[44px]",
                       errors.importance && "border-red-500 focus:ring-red-500"
                     )}
                   >
