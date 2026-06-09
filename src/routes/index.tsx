@@ -1,29 +1,345 @@
+import { useState, useCallback } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { Settings } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "Sistema de Lembretes - PET Biomecanica" },
+      { name: "description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
+      { property: "og:title", content: "Sistema de Lembretes - PET Biomecanica" },
+      { property: "og:description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
     ],
   }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Importance = "Baixa" | "Média" | "Alta" | "Urgente";
+
+interface Activity {
+  id: string;
+  title: string;
+  description: string;
+  responsible: string;
+  date: string;
+  importance: Importance;
+}
+
+const importanceConfig: Record<
+  Importance,
+  { bg: string; text: string }
+> = {
+  Baixa: { bg: "bg-importance-low", text: "text-importance-low-text" },
+  Média: { bg: "bg-importance-medium", text: "text-importance-medium-text" },
+  Alta: { bg: "bg-importance-high", text: "text-importance-high-text" },
+  Urgente: { bg: "bg-importance-urgent", text: "text-importance-urgent-text" },
+};
+
+function formatDateBR(dateStr: string): string {
+  if (!dateStr) return "";
+  const [year, month, day] = dateStr.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function isWithinTwoDays(dateStr: string): boolean {
+  if (!dateStr) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const activityDate = new Date(dateStr + "T00:00:00");
+  const diffMs = activityDate.getTime() - today.getTime();
+  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  return diffDays >= 0 && diffDays <= 2;
+}
+
+function generateId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
+
 function Index() {
+  const [activities, setActivities] = useState<Activity[]>([]);
+  const [form, setForm] = useState({
+    title: "",
+    description: "",
+    responsible: "",
+    date: "",
+    importance: "" as Importance | "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const handleChange = useCallback(
+    (field: keyof typeof form, value: string) => {
+      setForm((prev) => ({ ...prev, [field]: value }));
+      if (errors[field]) {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+      }
+    },
+    [errors]
+  );
+
+  const validate = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    if (!form.title.trim()) newErrors.title = "Campo obrigatório";
+    if (!form.description.trim()) newErrors.description = "Campo obrigatório";
+    if (!form.responsible.trim()) newErrors.responsible = "Campo obrigatório";
+    if (!form.date) newErrors.date = "Campo obrigatório";
+    if (!form.importance) newErrors.importance = "Campo obrigatório";
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (!validate()) return;
+
+    const newActivity: Activity = {
+      id: generateId(),
+      title: form.title.trim(),
+      description: form.description.trim(),
+      responsible: form.responsible.trim(),
+      date: form.date,
+      importance: form.importance as Importance,
+    };
+
+    setActivities((prev) => [newActivity, ...prev]);
+    setForm({
+      title: "",
+      description: "",
+      responsible: "",
+      date: "",
+      importance: "",
+    });
+  };
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="flex min-h-screen flex-col bg-[#f8f9fa]">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between">
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight">
+              Sistema de Lembretes
+            </h1>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
+              <Settings className="h-5 w-5 text-gray-600" />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main */}
+      <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
+          {/* Form Card */}
+          <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-200 sm:p-8">
+            <h2 className="mb-6 text-center text-xl font-bold text-gray-900">
+              Cadastro de Atividade
+            </h2>
+
+            <div className="space-y-5">
+              <div>
+                <Label htmlFor="title" className="text-sm font-medium text-gray-700">
+                  Atividade
+                </Label>
+                <Input
+                  id="title"
+                  value={form.title}
+                  onChange={(e) => handleChange("title", e.target.value)}
+                  placeholder="Digite o título da atividade"
+                  className={cn(
+                    "mt-1.5",
+                    errors.title && "border-red-500 focus-visible:ring-red-500"
+                  )}
+                />
+                {errors.title && (
+                  <p className="mt-1 text-xs text-red-500">{errors.title}</p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="description" className="text-sm font-medium text-gray-700">
+                  Descrição
+                </Label>
+                <Textarea
+                  id="description"
+                  value={form.description}
+                  onChange={(e) => handleChange("description", e.target.value)}
+                  placeholder="Descreva os detalhes da atividade"
+                  rows={3}
+                  className={cn(
+                    "mt-1.5 resize-none",
+                    errors.description && "border-red-500 focus-visible:ring-red-500"
+                  )}
+                />
+                {errors.description && (
+                  <p className="mt-1 text-xs text-red-500">{errors.description}</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="responsible" className="text-sm font-medium text-gray-700">
+                    Responsável
+                  </Label>
+                  <Input
+                    id="responsible"
+                    value={form.responsible}
+                    onChange={(e) => handleChange("responsible", e.target.value)}
+                    placeholder="Nome do responsável"
+                    className={cn(
+                      "mt-1.5",
+                      errors.responsible && "border-red-500 focus-visible:ring-red-500"
+                    )}
+                  />
+                  {errors.responsible && (
+                    <p className="mt-1 text-xs text-red-500">{errors.responsible}</p>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="date" className="text-sm font-medium text-gray-700">
+                    Data
+                  </Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={form.date}
+                    onChange={(e) => handleChange("date", e.target.value)}
+                    className={cn(
+                      "mt-1.5",
+                      errors.date && "border-red-500 focus-visible:ring-red-500"
+                    )}
+                  />
+                  {errors.date && (
+                    <p className="mt-1 text-xs text-red-500">{errors.date}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="importance" className="text-sm font-medium text-gray-700">
+                  Importância
+                </Label>
+                <Select
+                  value={form.importance}
+                  onValueChange={(value) => handleChange("importance", value as Importance)}
+                >
+                  <SelectTrigger
+                    id="importance"
+                    className={cn(
+                      "mt-1.5 w-full",
+                      errors.importance && "border-red-500 focus:ring-red-500"
+                    )}
+                  >
+                    <SelectValue placeholder="Selecione a importância" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Baixa">Baixa</SelectItem>
+                    <SelectItem value="Média">Média</SelectItem>
+                    <SelectItem value="Alta">Alta</SelectItem>
+                    <SelectItem value="Urgente">Urgente</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.importance && (
+                  <p className="mt-1 text-xs text-red-500">{errors.importance}</p>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  onClick={handleSubmit}
+                  className="bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90"
+                >
+                  Salvar atividade
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Panel */}
+        <div className="mx-auto mt-10 max-w-6xl">
+          <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Painel</h2>
+
+          {activities.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-gray-300 bg-white py-12 text-center">
+              <p className="text-sm text-gray-500">
+                Nenhuma atividade cadastrada. Preencha o formulário acima para adicionar.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {activities.map((activity) => {
+                const urgent = isWithinTwoDays(activity.date);
+                const config = importanceConfig[activity.importance];
+                return (
+                  <div
+                    key={activity.id}
+                    className={cn(
+                      "flex flex-col rounded-xl bg-[#F5C518] p-5 shadow-sm transition-transform hover:scale-[1.02]",
+                      urgent && "animate-pulse-border border-2 border-red-500"
+                    )}
+                  >
+                    <h3 className="text-base font-bold text-gray-900 leading-snug">
+                      {activity.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-gray-800 leading-relaxed">
+                      {activity.description}
+                    </p>
+
+                    <div className="mt-4 flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                          config.bg,
+                          config.text
+                        )}
+                      >
+                        {activity.importance}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 space-y-1 text-xs text-gray-800">
+                      <p>
+                        <span className="font-medium text-gray-900">• Responsável:</span>{" "}
+                        {activity.responsible}
+                      </p>
+                      <p>
+                        <span className="font-medium text-gray-900">• Data:</span>{" "}
+                        {formatDateBR(activity.date)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-[#1E3A8A]">
+        <div className="mx-auto max-w-6xl px-4 py-5 text-center">
+          <p className="text-sm font-semibold uppercase tracking-wider text-white">
+            PET BIOMECANICA
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
