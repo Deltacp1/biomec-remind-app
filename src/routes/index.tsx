@@ -162,7 +162,7 @@ function Index() {
                   onChange={(e) => handleChange("title", e.target.value)}
                   placeholder="Digite o título da atividade"
                   className={cn(
-                    "mt-1.5",
+                    "mt-1.5 min-h-[44px]",
                     errors.title && "border-red-500 focus-visible:ring-red-500"
                   )}
                 />
@@ -182,7 +182,7 @@ function Index() {
                   placeholder="Descreva os detalhes da atividade"
                   rows={3}
                   className={cn(
-                    "mt-1.5 resize-none",
+                    "mt-1.5 min-h-[44px] resize-none",
                     errors.description && "border-red-500 focus-visible:ring-red-500"
                   )}
                 />
@@ -202,7 +202,7 @@ function Index() {
                     onChange={(e) => handleChange("responsible", e.target.value)}
                     placeholder="Nome do responsável"
                     className={cn(
-                      "mt-1.5",
+                      "mt-1.5 min-h-[44px]",
                       errors.responsible && "border-red-500 focus-visible:ring-red-500"
                     )}
                   />
@@ -221,7 +221,7 @@ function Index() {
                     value={form.date}
                     onChange={(e) => handleChange("date", e.target.value)}
                     className={cn(
-                      "mt-1.5",
+                      "mt-1.5 min-h-[44px]",
                       errors.date && "border-red-500 focus-visible:ring-red-500"
                     )}
                   />
@@ -242,7 +242,7 @@ function Index() {
                   <SelectTrigger
                     id="importance"
                     className={cn(
-                      "mt-1.5 w-full",
+                      "mt-1.5 w-full min-h-[44px]",
                       errors.importance && "border-red-500 focus:ring-red-500"
                     )}
                   >
@@ -260,10 +260,10 @@ function Index() {
                 )}
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex flex-col justify-end pt-2 sm:flex-row">
                 <Button
                   onClick={handleSubmit}
-                  className="bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90"
+                  className="w-full bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90 sm:w-auto"
                 >
                   Salvar atividade
                 </Button>
