@@ -1,6 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Settings } from "lucide-react";
+import { Settings, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -22,6 +24,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
       { property: "og:title", content: "Sistema de Lembretes - PET Biomecanica" },
       { property: "og:description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Index,
@@ -30,12 +34,12 @@ export const Route = createFileRoute("/")({
 type Importance = "Baixa" | "Média" | "Alta" | "Urgente";
 
 interface Activity {
-  id: string;
-  title: string;
-  description: string;
-  responsible: string;
-  date: string;
-  importance: Importance;
+  id: string | number;
+  titulo: string;
+  descricao: string;
+  responsavel: string;
+  data: string;
+  importancia: Importance;
 }
 
 const importanceConfig: Record<
@@ -64,12 +68,10 @@ function isWithinTwoDays(dateStr: string): boolean {
   return diffDays >= 0 && diffDays <= 2;
 }
 
-function generateId(): string {
-  return Math.random().toString(36).substring(2, 9);
-}
-
 function Index() {
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -78,6 +80,26 @@ function Index() {
     importance: "" as Importance | "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const fetchActivities = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("atividades")
+      .select("*")
+      .order("id", { ascending: false });
+
+    if (error) {
+      toast.error("Erro ao carregar atividades", {
+        description: "Verifique as permissões da tabela no Supabase.",
+      });
+    } else {
+      setActivities((data as Activity[]) ?? []);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    fetchActivities();
+  }, [fetchActivities]);
 
   const handleChange = useCallback(
     (field: keyof typeof form, value: string) => {
@@ -104,19 +126,28 @@ function Index() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!validate()) return;
+    setSaving(true);
 
-    const newActivity: Activity = {
-      id: generateId(),
-      title: form.title.trim(),
-      description: form.description.trim(),
-      responsible: form.responsible.trim(),
-      date: form.date,
-      importance: form.importance as Importance,
-    };
+    const { error } = await supabase.from("atividades").insert({
+      titulo: form.title.trim(),
+      descricao: form.description.trim(),
+      responsavel: form.responsible.trim(),
+      data: form.date,
+      importancia: form.importance,
+    });
 
-    setActivities((prev) => [newActivity, ...prev]);
+    setSaving(false);
+
+    if (error) {
+      toast.error("Erro ao salvar atividade", {
+        description: "Verifique as permissões da tabela no Supabase.",
+      });
+      return;
+    }
+
+    toast.success("Atividade salva com sucesso!");
     setForm({
       title: "",
       description: "",
@@ -124,6 +155,7 @@ function Index() {
       date: "",
       importance: "",
     });
+    fetchActivities();
   };
 
   return (
@@ -263,9 +295,11 @@ function Index() {
               <div className="flex flex-col justify-end pt-2 sm:flex-row">
                 <Button
                   onClick={handleSubmit}
+                  disabled={saving}
                   className="w-full bg-[#1A56DB] px-6 text-white hover:bg-[#1A56DB]/90 sm:w-auto"
                 >
-                  Salvar atividade
+                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {saving ? "Salvando..." : "Salvar atividade"}
                 </Button>
               </div>
             </div>
@@ -276,7 +310,11 @@ function Index() {
         <div className="mx-auto mt-10 max-w-6xl">
           <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Painel</h2>
 
-          {activities.length === 0 ? (
+          {loading ? (
+            <div className="flex justify-center rounded-xl border border-dashed border-gray-300 bg-white py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+            </div>
+          ) : activities.length === 0 ? (
             <div className="rounded-xl border border-dashed border-gray-300 bg-white py-12 text-center">
               <p className="text-sm text-gray-500">
                 Nenhuma atividade cadastrada. Preencha o formulário acima para adicionar.
@@ -285,8 +323,9 @@ function Index() {
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {activities.map((activity) => {
-                const urgent = isWithinTwoDays(activity.date);
-                const config = importanceConfig[activity.importance];
+                const urgent = isWithinTwoDays(activity.data);
+                const config =
+                  importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
                 return (
                   <div
                     key={activity.id}
@@ -296,10 +335,10 @@ function Index() {
                     )}
                   >
                     <h3 className="text-base font-bold text-[#1a1a1a] leading-snug">
-                      {activity.title}
+                      {activity.titulo}
                     </h3>
                     <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
-                      {activity.description}
+                      {activity.descricao}
                     </p>
 
                     <div className="mt-4 flex items-center gap-2">
@@ -310,18 +349,18 @@ function Index() {
                           config.text
                         )}
                       >
-                        {activity.importance}
+                        {activity.importancia}
                       </span>
                     </div>
 
                     <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
                       <p>
                         <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
-                        {activity.responsible}
+                        {activity.responsavel}
                       </p>
                       <p>
                         <span className="font-medium text-[#1a1a1a]">• Data:</span>{" "}
-                        {formatDateBR(activity.date)}
+                        {formatDateBR(activity.data)}
                       </p>
                     </div>
                   </div>
