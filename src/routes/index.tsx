@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Settings, Loader2 } from "lucide-react";
+import { Settings, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -16,14 +16,30 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import {
+  type Activity,
+  type Importance,
+  importanceConfig,
+  formatDateBR,
+  isWithinTwoDays,
+  fetchActivities,
+  deleteActivity,
+} from "@/lib/activities";
+import { sendActivityEmail } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Sistema de Lembretes - PET Biomecanica" },
-      { name: "description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
+      {
+        name: "description",
+        content: "Cadastro e acompanhamento de atividades do PET Biomecanica",
+      },
       { property: "og:title", content: "Sistema de Lembretes - PET Biomecanica" },
-      { property: "og:description", content: "Cadastro e acompanhamento de atividades do PET Biomecanica" },
+      {
+        property: "og:description",
+        content: "Cadastro e acompanhamento de atividades do PET Biomecanica",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -31,75 +47,35 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Importance = "Baixa" | "Média" | "Alta" | "Urgente";
-
-interface Activity {
-  id: string | number;
-  titulo: string;
-  descricao: string;
-  responsavel: string;
-  data: string;
-  importancia: Importance;
-}
-
-const importanceConfig: Record<
-  Importance,
-  { bg: string; text: string }
-> = {
-  Baixa: { bg: "bg-[#22C55E]", text: "text-white" },
-  Média: { bg: "bg-[#D97706]", text: "text-white" },
-  Alta: { bg: "bg-[#F97316]", text: "text-white" },
-  Urgente: { bg: "bg-[#EF4444]", text: "text-white" },
-};
-
-function formatDateBR(dateStr: string): string {
-  if (!dateStr) return "";
-  const [year, month, day] = dateStr.split("-");
-  return `${day}/${month}/${year}`;
-}
-
-function isWithinTwoDays(dateStr: string): boolean {
-  if (!dateStr) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const activityDate = new Date(dateStr + "T00:00:00");
-  const diffMs = activityDate.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  return diffDays >= 0 && diffDays <= 2;
-}
-
 function Index() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | number | null>(null);
   const [form, setForm] = useState({
     title: "",
     description: "",
     responsible: "",
+    email: "",
     date: "",
     importance: "" as Importance | "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const fetchActivities = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("atividades")
-      .select("*")
-      .order("id", { ascending: false });
-
-    if (error) {
+  const loadActivities = useCallback(async () => {
+    try {
+      setActivities(await fetchActivities());
+    } catch {
       toast.error("Erro ao carregar atividades", {
         description: "Verifique as permissões da tabela no Supabase.",
       });
-    } else {
-      setActivities((data as Activity[]) ?? []);
     }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    fetchActivities();
-  }, [fetchActivities]);
+    loadActivities();
+  }, [loadActivities]);
 
   const handleChange = useCallback(
     (field: keyof typeof form, value: string) => {
@@ -122,6 +98,8 @@ function Index() {
     if (!form.responsible.trim()) newErrors.responsible = "Campo obrigatório";
     if (!form.date) newErrors.date = "Campo obrigatório";
     if (!form.importance) newErrors.importance = "Campo obrigatório";
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
+      newErrors.email = "E-mail inválido";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -130,32 +108,81 @@ function Index() {
     if (!validate()) return;
     setSaving(true);
 
-    const { error } = await supabase.from("atividades").insert({
+    const email = form.email.trim();
+    const payload = {
       titulo: form.title.trim(),
       descricao: form.description.trim(),
       responsavel: form.responsible.trim(),
       data: form.date,
-      importancia: form.importance,
-    });
+      importancia: form.importance as Importance,
+      ...(email ? { email } : {}),
+    };
 
-    setSaving(false);
+    const { error } = await supabase.from("atividades").insert(payload);
 
     if (error) {
+      setSaving(false);
       toast.error("Erro ao salvar atividade", {
-        description: "Verifique as permissões da tabela no Supabase.",
+        description:
+          error.message.includes("email") || error.message.includes("column")
+            ? "A coluna de e-mail ainda não existe na tabela atividades."
+            : "Verifique as permissões da tabela no Supabase.",
       });
       return;
     }
 
     toast.success("Atividade salva com sucesso!");
+
+    if (email) {
+      try {
+        const result = await sendActivityEmail({
+          data: {
+            email,
+            titulo: payload.titulo,
+            descricao: payload.descricao,
+            responsavel: payload.responsavel,
+            data: payload.data,
+            importancia: payload.importancia,
+          },
+        });
+        if (result.sent) {
+          toast.success(`Atividade enviada para ${email}`);
+        } else if (result.reason === "missing_key") {
+          toast.info("Envio de e-mail ainda não configurado", {
+            description: "A atividade foi salva, mas o e-mail não foi enviado.",
+          });
+        } else {
+          toast.error("Não foi possível enviar o e-mail");
+        }
+      } catch {
+        toast.error("Não foi possível enviar o e-mail");
+      }
+    }
+
     setForm({
       title: "",
       description: "",
       responsible: "",
+      email: "",
       date: "",
       importance: "",
     });
-    fetchActivities();
+    setSaving(false);
+    loadActivities();
+  };
+
+  const handleDelete = async (id: string | number) => {
+    setDeletingId(id);
+    try {
+      await deleteActivity(id);
+      setActivities((prev) => prev.filter((a) => a.id !== id));
+      toast.success("Atividade excluída");
+    } catch {
+      toast.error("Erro ao excluir atividade", {
+        description: "Verifique as permissões de exclusão da tabela no Supabase.",
+      });
+    }
+    setDeletingId(null);
   };
 
   return (
@@ -198,9 +225,7 @@ function Index() {
                     errors.title && "border-red-500 focus-visible:ring-red-500"
                   )}
                 />
-                {errors.title && (
-                  <p className="mt-1 text-xs text-red-500">{errors.title}</p>
-                )}
+                {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
               </div>
 
               <div>
@@ -257,10 +282,33 @@ function Index() {
                       errors.date && "border-red-500 focus-visible:ring-red-500"
                     )}
                   />
-                  {errors.date && (
-                    <p className="mt-1 text-xs text-red-500">{errors.date}</p>
-                  )}
+                  {errors.date && <p className="mt-1 text-xs text-red-500">{errors.date}</p>}
                 </div>
+              </div>
+
+              <div>
+                <Label htmlFor="email" className="text-sm font-medium text-gray-700">
+                  E-mail do responsável{" "}
+                  <span className="font-normal text-gray-400">(opcional)</span>
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  placeholder="nome@exemplo.com"
+                  className={cn(
+                    "mt-1.5 min-h-[44px]",
+                    errors.email && "border-red-500 focus-visible:ring-red-500"
+                  )}
+                />
+                {errors.email ? (
+                  <p className="mt-1 text-xs text-red-500">{errors.email}</p>
+                ) : (
+                  <p className="mt-1 text-xs text-gray-500">
+                    Se preenchido, a atividade é enviada por e-mail ao ser salva.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -324,17 +372,31 @@ function Index() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {activities.map((activity) => {
                 const urgent = isWithinTwoDays(activity.data);
-                const config =
-                  importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
+                const config = importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
                 return (
                   <div
                     key={activity.id}
                     className={cn(
-                      "flex flex-col rounded-xl bg-[#F5C518] p-5 shadow-sm transition-transform hover:scale-[1.02]",
+                      "relative flex flex-col rounded-xl bg-[#F5C518] p-5 shadow-sm transition-transform hover:scale-[1.02]",
                       urgent && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
-                    <h3 className="text-base font-bold text-[#1a1a1a] leading-snug">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(activity.id)}
+                      disabled={deletingId === activity.id}
+                      aria-label="Excluir atividade"
+                      title="Excluir atividade"
+                      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full text-[#1a1a1a] transition-colors hover:bg-black/10 disabled:opacity-50"
+                    >
+                      {deletingId === activity.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </button>
+
+                    <h3 className="pr-10 text-base font-bold text-[#1a1a1a] leading-snug">
                       {activity.titulo}
                     </h3>
                     <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
