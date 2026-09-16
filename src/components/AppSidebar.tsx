@@ -1,11 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ClipboardList, CalendarDays } from "lucide-react";
+import { ClipboardList, CalendarDays, ListChecks } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const items = [
   { title: "Cadastro e Painel", to: "/", icon: ClipboardList },
   { title: "Atividades da semana", to: "/semana", icon: CalendarDays },
+  { title: "Atividades concluídas", to: "/concluidas", icon: ListChecks },
 ] as const;
 
 export function AppSidebar() {

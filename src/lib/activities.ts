@@ -10,6 +10,8 @@ export interface Activity {
   email?: string | null;
   data: string;
   importancia: Importance;
+  concluida?: boolean | null;
+  concluida_em?: string | null;
 }
 
 export const importanceConfig: Record<Importance, { bg: string; text: string }> = {
@@ -49,5 +51,13 @@ export async function fetchActivities(): Promise<Activity[]> {
 
 export async function deleteActivity(id: string | number): Promise<void> {
   const { error } = await supabase.from("atividades").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function completeActivity(id: string | number): Promise<void> {
+  const { error } = await supabase
+    .from("atividades")
+    .update({ concluida: true, concluida_em: new Date().toISOString() })
+    .eq("id", id);
   if (error) throw error;
 }
