@@ -28,7 +28,7 @@ export const sendActivityEmail = createServerFn({ method: "POST" })
         <div style="background:#1E3A8A;color:#fff;padding:16px;text-align:center;font-weight:700;letter-spacing:1px">
           PET BIOMECANICA
         </div>
-        <div style="background:#F5C518;color:#1a1a1a;padding:20px;border-radius:0 0 12px 12px">
+        <div style="background:#FFEA79;color:#1a1a1a;padding:20px;border-radius:0 0 12px 12px">
           <h2 style="margin:0 0 8px;font-size:18px">${data.titulo}</h2>
           <p style="margin:0 0 12px;font-size:14px">${data.descricao}</p>
           <p style="margin:0;font-size:13px"><strong>Importância:</strong> ${data.importancia}</p>

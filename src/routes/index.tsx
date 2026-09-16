@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Settings, Loader2, Trash2 } from "lucide-react";
+import { Settings, Loader2, Trash2, Check } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ import {
   isWithinTwoDays,
   fetchActivities,
   deleteActivity,
+  completeActivity,
 } from "@/lib/activities";
 import { sendActivityEmail } from "@/lib/email.functions";
 
@@ -52,6 +53,7 @@ function Index() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
+  const [completingId, setCompletingId] = useState<string | number | null>(null);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -64,7 +66,7 @@ function Index() {
 
   const loadActivities = useCallback(async () => {
     try {
-      setActivities(await fetchActivities());
+      setActivities((await fetchActivities()).filter((activity) => !activity.concluida));
     } catch {
       toast.error("Erro ao carregar atividades", {
         description: "Verifique as permissões da tabela no Supabase.",
@@ -183,6 +185,20 @@ function Index() {
       });
     }
     setDeletingId(null);
+  };
+
+  const handleComplete = async (id: string | number) => {
+    setCompletingId(id);
+    try {
+      await completeActivity(id);
+      setActivities((prev) => prev.filter((activity) => activity.id !== id));
+      toast.success("Atividade concluída");
+    } catch {
+      toast.error("Erro ao concluir atividade", {
+        description: "Execute o SQL de atualização informado para liberar esta ação.",
+      });
+    }
+    setCompletingId(null);
   };
 
   return (
@@ -377,7 +393,7 @@ function Index() {
                   <div
                     key={activity.id}
                     className={cn(
-                      "relative flex flex-col rounded-xl bg-[#F5C518] p-5 shadow-sm transition-transform hover:scale-[1.02]",
+                      "relative flex flex-col rounded-xl bg-[#FFEA79] p-5 pb-14 shadow-sm transition-transform hover:scale-[1.02]",
                       urgent && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
@@ -425,6 +441,22 @@ function Index() {
                         {formatDateBR(activity.data)}
                       </p>
                     </div>
+
+                    <Button
+                      type="button"
+                      onClick={() => handleComplete(activity.id)}
+                      disabled={completingId === activity.id}
+                      aria-label="Concluir atividade"
+                      title="Concluir atividade"
+                      size="icon"
+                      className="absolute bottom-3 right-3 bg-[#22C55E] text-white hover:bg-[#22C55E]/90"
+                    >
+                      {completingId === activity.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Check className="h-5 w-5" />
+                      )}
+                    </Button>
                   </div>
                 );
               })}

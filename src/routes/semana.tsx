@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarDays, Loader2 } from "lucide-react";
+import { CalendarDays, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
@@ -143,9 +143,21 @@ function WeekPage() {
                           return (
                             <div
                               key={activity.id}
-                              className="flex flex-col rounded-xl bg-[#F5C518] p-4 shadow-sm"
+                              className={cn(
+                                "relative flex flex-col rounded-xl bg-[#FFEA79] p-4 shadow-sm",
+                                activity.concluida && "ring-2 ring-[#22C55E]"
+                              )}
                             >
-                              <h3 className="text-sm font-bold text-[#1a1a1a]">
+                              {activity.concluida && (
+                                <span
+                                  className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#22C55E] text-white"
+                                  title="Atividade concluída"
+                                  aria-label="Atividade concluída"
+                                >
+                                  <Check className="h-4 w-4" />
+                                </span>
+                              )}
+                              <h3 className={cn("text-sm font-bold text-[#1a1a1a]", activity.concluida && "pr-9")}>
                                 {activity.titulo}
                               </h3>
                               <p className="mt-1.5 text-xs text-[#1a1a1a] leading-relaxed">
