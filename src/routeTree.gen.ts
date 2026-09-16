@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SemanaRouteImport } from './routes/semana'
+import { Route as ConcluidasRouteImport } from './routes/concluidas'
 import { Route as IndexRouteImport } from './routes/index'
 
 const SemanaRoute = SemanaRouteImport.update({
   id: '/semana',
   path: '/semana',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConcluidasRoute = ConcluidasRouteImport.update({
+  id: '/concluidas',
+  path: '/concluidas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -25,27 +31,31 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/concluidas': typeof ConcluidasRoute
   '/semana': typeof SemanaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/concluidas': typeof ConcluidasRoute
   '/semana': typeof SemanaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/concluidas': typeof ConcluidasRoute
   '/semana': typeof SemanaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/semana'
+  fullPaths: '/' | '/concluidas' | '/semana'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/semana'
-  id: '__root__' | '/' | '/semana'
+  to: '/' | '/concluidas' | '/semana'
+  id: '__root__' | '/' | '/concluidas' | '/semana'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ConcluidasRoute: typeof ConcluidasRoute
   SemanaRoute: typeof SemanaRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/semana'
       fullPath: '/semana'
       preLoaderRoute: typeof SemanaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/concluidas': {
+      id: '/concluidas'
+      path: '/concluidas'
+      fullPath: '/concluidas'
+      preLoaderRoute: typeof ConcluidasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ConcluidasRoute: ConcluidasRoute,
   SemanaRoute: SemanaRoute,
 }
 export const routeTree = rootRouteImport
