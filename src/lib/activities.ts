@@ -61,3 +61,18 @@ export async function completeActivity(id: string | number): Promise<void> {
     .eq("id", id);
   if (error) throw error;
 }
+
+export async function updateActivity(
+  id: string | number,
+  activity: {
+    titulo: string;
+    descricao: string;
+    responsavel: string;
+    email?: string | null;
+    data: string;
+    importancia: Importance;
+  }
+): Promise<void> {
+  const { error } = await supabase.from("atividades").update(activity).eq("id", id);
+  if (error) throw error;
+}
