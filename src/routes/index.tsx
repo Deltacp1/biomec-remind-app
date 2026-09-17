@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Settings, Loader2, Trash2, Check } from "lucide-react";
+import { Settings, Loader2, Trash2, Check, Pencil, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import {
   fetchActivities,
   deleteActivity,
   completeActivity,
+  updateActivity,
 } from "@/lib/activities";
 import { sendActivityEmail } from "@/lib/email.functions";
 
@@ -54,6 +55,8 @@ function Index() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
   const [completingId, setCompletingId] = useState<string | number | null>(null);
+  const [editingId, setEditingId] = useState<string | number | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | number | null>(null);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -62,7 +65,16 @@ function Index() {
     date: "",
     importance: "" as Importance | "",
   });
+  const [editForm, setEditForm] = useState({
+    title: "",
+    description: "",
+    responsible: "",
+    email: "",
+    date: "",
+    importance: "" as Importance | "",
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
 
   const loadActivities = useCallback(async () => {
     try {
@@ -104,6 +116,84 @@ function Index() {
       newErrors.email = "E-mail inválido";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const validateEdit = (): boolean => {
+    const newErrors: Record<string, string> = {};
+    if (!editForm.title.trim()) newErrors.title = "Campo obrigatório";
+    if (!editForm.description.trim()) newErrors.description = "Campo obrigatório";
+    if (!editForm.responsible.trim()) newErrors.responsible = "Campo obrigatório";
+    if (!editForm.date) newErrors.date = "Campo obrigatório";
+    if (!editForm.importance) newErrors.importance = "Campo obrigatório";
+    if (editForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim()))
+      newErrors.email = "E-mail inválido";
+    setEditErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleEditChange = useCallback(
+    (field: keyof typeof editForm, value: string) => {
+      setEditForm((prev) => ({ ...prev, [field]: value }));
+      if (editErrors[field]) {
+        setEditErrors((prev) => {
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+      }
+    },
+    [editErrors]
+  );
+
+  const startEdit = (activity: Activity) => {
+    setEditingId(activity.id);
+    setEditErrors({});
+    setEditForm({
+      title: activity.titulo,
+      description: activity.descricao,
+      responsible: activity.responsavel,
+      email: activity.email ?? "",
+      date: activity.data,
+      importance: activity.importancia,
+    });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditErrors({});
+  };
+
+  const saveEdit = async (id: string | number) => {
+    if (!validateEdit()) return;
+    setUpdatingId(id);
+
+    const email = editForm.email.trim();
+    const updatedActivity = {
+      titulo: editForm.title.trim(),
+      descricao: editForm.description.trim(),
+      responsavel: editForm.responsible.trim(),
+      email: email || null,
+      data: editForm.date,
+      importancia: editForm.importance as Importance,
+    };
+
+    try {
+      await updateActivity(id, updatedActivity);
+      setActivities((prev) =>
+        prev.map((activity) =>
+          activity.id === id ? { ...activity, ...updatedActivity } : activity
+        ).sort((a, b) => a.data.localeCompare(b.data))
+      );
+      setEditingId(null);
+      setEditErrors({});
+      toast.success("Atividade atualizada");
+    } catch {
+      toast.error("Erro ao editar atividade", {
+        description: "Execute o SQL de atualização informado para liberar esta ação.",
+      });
+    }
+
+    setUpdatingId(null);
   };
 
   const handleSubmit = async () => {
@@ -393,13 +483,18 @@ function Index() {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {activities.map((activity) => {
                 const urgent = isWithinTwoDays(activity.data);
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const activityDate = new Date(activity.data + "T00:00:00");
+                const overdue = !activity.concluida && activityDate.getTime() < today.getTime();
                 const config = importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
+                const isEditing = editingId === activity.id;
                 return (
                   <div
                     key={activity.id}
                     className={cn(
                       "relative flex flex-col rounded-xl bg-[#FFEA79] p-5 pb-14 shadow-sm transition-transform hover:scale-[1.02]",
-                      urgent && "animate-pulse-border border-2 border-red-500"
+                      (urgent || overdue) && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
                     <button
@@ -417,40 +512,210 @@ function Index() {
                       )}
                     </button>
 
-                    <h3 className="pr-10 text-base font-bold text-[#1a1a1a] leading-snug">
-                      {activity.titulo}
-                    </h3>
-                    <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
-                      {activity.descricao}
-                    </p>
+                    {isEditing ? (
+                      <div className="space-y-3 pr-10">
+                        <div>
+                          <Label htmlFor={`edit-title-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            Atividade
+                          </Label>
+                          <Input
+                            id={`edit-title-${activity.id}`}
+                            value={editForm.title}
+                            onChange={(e) => handleEditChange("title", e.target.value)}
+                            className={cn(
+                              "mt-1 min-h-[44px] bg-white/80",
+                              editErrors.title && "border-red-500 focus-visible:ring-red-500"
+                            )}
+                          />
+                          {editErrors.title && <p className="mt-1 text-xs text-red-600">{editErrors.title}</p>}
+                        </div>
 
-                    <div className="mt-4 flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                          config.bg,
-                          config.text
-                        )}
+                        <div>
+                          <Label htmlFor={`edit-description-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            Descrição
+                          </Label>
+                          <Textarea
+                            id={`edit-description-${activity.id}`}
+                            value={editForm.description}
+                            onChange={(e) => handleEditChange("description", e.target.value)}
+                            rows={3}
+                            className={cn(
+                              "mt-1 min-h-[44px] resize-none bg-white/80",
+                              editErrors.description && "border-red-500 focus-visible:ring-red-500"
+                            )}
+                          />
+                          {editErrors.description && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.description}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label htmlFor={`edit-responsible-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            Responsável
+                          </Label>
+                          <Input
+                            id={`edit-responsible-${activity.id}`}
+                            value={editForm.responsible}
+                            onChange={(e) => handleEditChange("responsible", e.target.value)}
+                            className={cn(
+                              "mt-1 min-h-[44px] bg-white/80",
+                              editErrors.responsible && "border-red-500 focus-visible:ring-red-500"
+                            )}
+                          />
+                          {editErrors.responsible && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.responsible}</p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label htmlFor={`edit-email-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            E-mail
+                          </Label>
+                          <Input
+                            id={`edit-email-${activity.id}`}
+                            type="email"
+                            value={editForm.email}
+                            onChange={(e) => handleEditChange("email", e.target.value)}
+                            className={cn(
+                              "mt-1 min-h-[44px] bg-white/80",
+                              editErrors.email && "border-red-500 focus-visible:ring-red-500"
+                            )}
+                          />
+                          {editErrors.email && <p className="mt-1 text-xs text-red-600">{editErrors.email}</p>}
+                        </div>
+
+                        <div>
+                          <Label htmlFor={`edit-date-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            Data
+                          </Label>
+                          <Input
+                            id={`edit-date-${activity.id}`}
+                            type="date"
+                            value={editForm.date}
+                            onChange={(e) => handleEditChange("date", e.target.value)}
+                            className={cn(
+                              "mt-1 min-h-[44px] bg-white/80",
+                              editErrors.date && "border-red-500 focus-visible:ring-red-500"
+                            )}
+                          />
+                          {editErrors.date && <p className="mt-1 text-xs text-red-600">{editErrors.date}</p>}
+                        </div>
+
+                        <div>
+                          <Label htmlFor={`edit-importance-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                            Importância
+                          </Label>
+                          <Select
+                            value={editForm.importance}
+                            onValueChange={(value) => handleEditChange("importance", value as Importance)}
+                          >
+                            <SelectTrigger
+                              id={`edit-importance-${activity.id}`}
+                              className={cn(
+                                "mt-1 min-h-[44px] bg-white/80",
+                                editErrors.importance && "border-red-500 focus:ring-red-500"
+                              )}
+                            >
+                              <SelectValue placeholder="Selecione" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Baixa">Baixa</SelectItem>
+                              <SelectItem value="Média">Média</SelectItem>
+                              <SelectItem value="Alta">Alta</SelectItem>
+                              <SelectItem value="Urgente">Urgente</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {editErrors.importance && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.importance}</p>
+                          )}
+                        </div>
+
+                        <div className="flex gap-2 pt-1">
+                          <Button
+                            type="button"
+                            onClick={() => saveEdit(activity.id)}
+                            disabled={updatingId === activity.id}
+                            size="sm"
+                            className="bg-[#1A56DB] text-white hover:bg-[#1A56DB]/90"
+                          >
+                            {updatingId === activity.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Save className="h-4 w-4" />
+                            )}
+                            Salvar
+                          </Button>
+                          <Button
+                            type="button"
+                            onClick={cancelEdit}
+                            disabled={updatingId === activity.id}
+                            size="sm"
+                            variant="outline"
+                            className="bg-white/80"
+                          >
+                            <X className="h-4 w-4" />
+                            Cancelar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h3 className="pr-10 text-base font-bold text-[#1a1a1a] leading-snug">
+                          {activity.titulo}
+                        </h3>
+                        <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
+                          {activity.descricao}
+                        </p>
+
+                        <div className="mt-4 flex items-center gap-2">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              config.bg,
+                              config.text
+                            )}
+                          >
+                            {activity.importancia}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
+                          <p>
+                            <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
+                            {activity.responsavel}
+                          </p>
+                          <p>
+                            <span className="font-medium text-[#1a1a1a]">• Data:</span>{" "}
+                            {formatDateBR(activity.data)}
+                          </p>
+                        </div>
+                      </>
+                    )}
+
+                    {!isEditing && (
+                      <Button
+                        type="button"
+                        onClick={() => startEdit(activity)}
+                        aria-label="Editar atividade"
+                        title="Editar atividade"
+                        size="icon"
+                        variant="ghost"
+                        className="absolute bottom-3 left-3 h-9 w-9 text-[#1a1a1a] hover:bg-black/10"
                       >
-                        {activity.importancia}
-                      </span>
-                    </div>
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
 
-                    <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
-                      <p>
-                        <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
-                        {activity.responsavel}
-                      </p>
-                      <p>
-                        <span className="font-medium text-[#1a1a1a]">• Data:</span>{" "}
-                        {formatDateBR(activity.data)}
-                      </p>
-                    </div>
+                    {overdue && !isEditing && (
+                      <span className="absolute bottom-4 right-14 max-w-[calc(100%-7rem)] truncate text-xs font-bold text-red-700">
+                        bolsas vão rolar
+                      </span>
+                    )}
 
                     <Button
                       type="button"
                       onClick={() => handleComplete(activity.id)}
-                      disabled={completingId === activity.id}
+                      disabled={completingId === activity.id || isEditing}
                       aria-label="Concluir atividade"
                       title="Concluir atividade"
                       size="icon"
