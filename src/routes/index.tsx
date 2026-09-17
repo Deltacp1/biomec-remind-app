@@ -370,6 +370,11 @@ function Index() {
           </div>
         </div>
 
+        {/* Divisória entre Cadastro e Painel */}
+        <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="h-px bg-gray-200" />
+        </div>
+
         {/* Panel */}
         <div className="mx-auto mt-10 max-w-6xl">
           <h2 className="mb-6 text-center text-xl font-bold text-gray-900">Painel</h2>
