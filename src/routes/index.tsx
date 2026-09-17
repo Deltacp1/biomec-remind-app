@@ -182,7 +182,7 @@ function Index() {
       setActivities((prev) =>
         prev.map((activity) =>
           activity.id === id ? { ...activity, ...updatedActivity } : activity
-        )
+        ).sort((a, b) => a.data.localeCompare(b.data))
       );
       setEditingId(null);
       setEditErrors({});
