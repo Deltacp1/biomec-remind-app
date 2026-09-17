@@ -97,7 +97,7 @@ function CompletedPage() {
         </div>
       </main>
 
-      <footer className="bg-[#1E3A8A]">
+      <footer className="bg-[#111827]">
         <div className="mx-auto max-w-6xl px-4 py-5 text-center">
           <p className="text-sm font-semibold uppercase tracking-wider text-white">PET BIOMECANICA</p>
         </div>
