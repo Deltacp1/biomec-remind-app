@@ -27,7 +27,6 @@ import {
   isWithinTwoDays,
   fetchActivities,
   deleteActivity,
-  completeActivity,
   updateActivity,
   type Student,
   fetchStudents,
@@ -56,6 +55,25 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
+
+function CircularProgress({ value }: { value: number }) {
+  const safeValue = Math.min(100, Math.max(0, value));
+  return (
+    <div
+      className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full"
+      style={{ background: `conic-gradient(var(--color-muted-foreground) ${safeValue * 3.6}deg, var(--color-muted) 0deg)` }}
+      role="progressbar"
+      aria-valuenow={safeValue}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={`${safeValue}% concluído`}
+    >
+      <div className="grid h-8 w-8 place-items-center rounded-full bg-white text-[10px] font-bold text-gray-700">
+        {safeValue}%
+      </div>
+    </div>
+  );
+}
 
 function Index() {
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -166,7 +184,6 @@ function Index() {
     setEditForm({
       title: activity.titulo,
       description: activity.descricao,
-      responsible: activity.responsavel,
       email: activity.email ?? "",
       date: activity.data,
       importance: activity.importancia,

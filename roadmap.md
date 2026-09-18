@@ -8,3 +8,7 @@
 - [x] Entregar instruções de hospedagem na Vercel.
 - [x] Adicionar edição inline dos cards com botão de lápis.
 - [x] Destacar atividades atrasadas com borda vermelha e aviso “bolsas vão rolar”.
+- [x] Corrigir textos longos e ampliar o aviso de atraso.
+- [x] Adicionar seleção múltipla, opção “Todos” e cadastro de discentes.
+- [x] Adicionar conclusão individual e progresso por responsável.
+- [ ] Executar no banco o SQL de discentes e progresso — aguardando o responsável.

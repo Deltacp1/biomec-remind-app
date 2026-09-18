@@ -9,6 +9,8 @@ import {
   importanceConfig,
   formatDateBR,
   fetchActivities,
+  activityProgress,
+  activityResponsibles,
 } from "@/lib/activities";
 
 export const Route = createFileRoute("/semana")({
@@ -140,6 +142,7 @@ function WeekPage() {
                         {dayActivities.map((activity) => {
                           const config =
                             importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
+                          const progress = activityProgress(activity);
                           return (
                             <div
                               key={activity.id}
@@ -157,10 +160,10 @@ function WeekPage() {
                                   <Check className="h-4 w-4" />
                                 </span>
                               )}
-                              <h3 className={cn("text-sm font-bold text-[#1a1a1a]", activity.concluida && "pr-9")}>
+                              <h3 className={cn("break-words text-sm font-bold text-[#1a1a1a] [overflow-wrap:anywhere]", activity.concluida && "pr-9")}>
                                 {activity.titulo}
                               </h3>
-                              <p className="mt-1.5 text-xs text-[#1a1a1a] leading-relaxed">
+                              <p className="mt-1.5 whitespace-pre-wrap break-words text-xs text-[#1a1a1a] leading-relaxed [overflow-wrap:anywhere]">
                                 {activity.descricao}
                               </p>
                               <span
@@ -172,10 +175,20 @@ function WeekPage() {
                               >
                                 {activity.importancia}
                               </span>
-                              <p className="mt-2 text-xs text-[#1a1a1a]">
+                              <p className="mt-2 break-words text-xs text-[#1a1a1a] [overflow-wrap:anywhere]">
                                 <span className="font-medium">• Responsável:</span>{" "}
-                                {activity.responsavel}
+                                {activityResponsibles(activity).join(", ")}
                               </p>
+                              {!activity.concluida && activityResponsibles(activity).length > 1 && (
+                                <div className="mt-3">
+                                  <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-gray-700">
+                                    <span>Progresso</span><span>{progress}%</span>
+                                  </div>
+                                  <div className="h-2 overflow-hidden rounded-full bg-gray-300" role="progressbar" aria-label={`${progress}% concluído`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+                                    <div className="h-full bg-gray-600 transition-[width]" style={{ width: `${progress}%` }} />
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           );
                         })}
