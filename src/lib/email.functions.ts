@@ -2,12 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 const schema = z.object({
-  email: z.string().email(),
-  titulo: z.string(),
-  descricao: z.string(),
-  responsavel: z.string(),
-  data: z.string(),
-  importancia: z.string(),
+  email: z.string().trim().email().max(255),
+  titulo: z.string().trim().min(1).max(150),
+  descricao: z.string().trim().min(1).max(3000),
+  responsavel: z.string().trim().min(1).max(2000),
+  data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  importancia: z.enum(["Baixa", "Média", "Alta", "Urgente"]),
 });
 
 export const sendActivityEmail = createServerFn({ method: "POST" })

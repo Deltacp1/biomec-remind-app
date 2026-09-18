@@ -1,12 +1,15 @@
 import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Settings, Loader2, Trash2, Check, Pencil, Save, X } from "lucide-react";
+import { Settings, Loader2, Trash2, Check, Pencil, Save, X, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { StudentPicker } from "@/components/StudentPicker";
 import {
   Select,
   SelectContent,
@@ -24,8 +27,12 @@ import {
   isWithinTwoDays,
   fetchActivities,
   deleteActivity,
-  completeActivity,
   updateActivity,
+  type Student,
+  fetchStudents,
+  activityResponsibles,
+  activityProgress,
+  completeActivityForResponsible,
 } from "@/lib/activities";
 import { sendActivityEmail } from "@/lib/email.functions";
 
@@ -49,8 +56,28 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+function CircularProgress({ value }: { value: number }) {
+  const safeValue = Math.min(100, Math.max(0, value));
+  return (
+    <div
+      className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full"
+      style={{ background: `conic-gradient(var(--color-muted-foreground) ${safeValue * 3.6}deg, var(--color-muted) 0deg)` }}
+      role="progressbar"
+      aria-valuenow={safeValue}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={`${safeValue}% concluído`}
+    >
+      <div className="grid h-8 w-8 place-items-center rounded-full bg-white text-[10px] font-bold text-gray-700">
+        {safeValue}%
+      </div>
+    </div>
+  );
+}
+
 function Index() {
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | number | null>(null);
@@ -89,7 +116,13 @@ function Index() {
 
   useEffect(() => {
     loadActivities();
+    fetchStudents()
+      .then(setStudents)
+      .catch(() => toast.error("Erro ao carregar os discentes"));
   }, [loadActivities]);
+
+  const selectedNames = form.responsible.split(",").map((name) => name.trim()).filter(Boolean);
+  const selectedEditNames = editForm.responsible.split(",").map((name) => name.trim()).filter(Boolean);
 
   const handleChange = useCallback(
     (field: keyof typeof form, value: string) => {
@@ -151,10 +184,10 @@ function Index() {
     setEditForm({
       title: activity.titulo,
       description: activity.descricao,
-      responsible: activity.responsavel,
       email: activity.email ?? "",
       date: activity.data,
       importance: activity.importancia,
+      responsible: activityResponsibles(activity).join(", "),
     });
   };
 
@@ -175,6 +208,7 @@ function Index() {
       email: email || null,
       data: editForm.date,
       importancia: editForm.importance as Importance,
+      responsaveis: selectedEditNames,
     };
 
     try {
@@ -207,6 +241,7 @@ function Index() {
       responsavel: form.responsible.trim(),
       data: form.date,
       importancia: form.importance as Importance,
+      responsaveis: selectedNames,
       ...(email ? { email } : {}),
     };
 
@@ -277,15 +312,24 @@ function Index() {
     setDeletingId(null);
   };
 
-  const handleComplete = async (id: string | number) => {
-    setCompletingId(id);
+  const handleResponsibleComplete = async (activity: Activity, responsible: string) => {
+    if (activity.concluidos?.includes(responsible)) return;
+    setCompletingId(activity.id);
     try {
-      await completeActivity(id);
-      setActivities((prev) => prev.filter((activity) => activity.id !== id));
-      toast.success("Atividade concluída");
+      const updated = await completeActivityForResponsible(activity, responsible);
+      setActivities((prev) =>
+        updated.concluida
+          ? prev.filter((item) => item.id !== activity.id)
+          : prev.map((item) => (item.id === activity.id ? updated : item))
+      );
+      toast.success(
+        updated.concluida
+          ? "Todos concluíram a atividade"
+          : `${responsible} foi marcado como concluído`
+      );
     } catch {
-      toast.error("Erro ao concluir atividade", {
-        description: "Execute o SQL de atualização informado para liberar esta ação.",
+      toast.error("Erro ao registrar a conclusão", {
+        description: "Execute o novo SQL de discentes e progresso informado.",
       });
     }
     setCompletingId(null);
@@ -359,16 +403,15 @@ function Index() {
                   <Label htmlFor="responsible" className="text-sm font-medium text-gray-700">
                     Responsável
                   </Label>
-                  <Input
-                    id="responsible"
-                    value={form.responsible}
-                    onChange={(e) => handleChange("responsible", e.target.value)}
-                    placeholder="Nome do responsável"
-                    className={cn(
-                      "mt-1.5 min-h-[44px]",
-                      errors.responsible && "border-red-500 focus-visible:ring-red-500"
-                    )}
-                  />
+                  <div className="mt-1.5">
+                    <StudentPicker
+                      students={students}
+                      selected={selectedNames}
+                      onChange={(names) => handleChange("responsible", names.join(", "))}
+                      onStudentAdded={(student) => setStudents((current) => [...current, student].sort((a, b) => a.nome.localeCompare(b.nome)))}
+                      hasError={Boolean(errors.responsible)}
+                    />
+                  </div>
                   {errors.responsible && (
                     <p className="mt-1 text-xs text-red-500">{errors.responsible}</p>
                   )}
@@ -553,15 +596,15 @@ function Index() {
                           <Label htmlFor={`edit-responsible-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
                             Responsável
                           </Label>
-                          <Input
-                            id={`edit-responsible-${activity.id}`}
-                            value={editForm.responsible}
-                            onChange={(e) => handleEditChange("responsible", e.target.value)}
-                            className={cn(
-                              "mt-1 min-h-[44px] bg-white/80",
-                              editErrors.responsible && "border-red-500 focus-visible:ring-red-500"
-                            )}
-                          />
+                          <div className="mt-1">
+                            <StudentPicker
+                              students={students}
+                              selected={selectedEditNames}
+                              onChange={(names) => handleEditChange("responsible", names.join(", "))}
+                              onStudentAdded={(student) => setStudents((current) => [...current, student].sort((a, b) => a.nome.localeCompare(b.nome)))}
+                              hasError={Boolean(editErrors.responsible)}
+                            />
+                          </div>
                           {editErrors.responsible && (
                             <p className="mt-1 text-xs text-red-600">{editErrors.responsible}</p>
                           )}
@@ -660,10 +703,10 @@ function Index() {
                       </div>
                     ) : (
                       <>
-                        <h3 className="pr-10 text-base font-bold text-[#1a1a1a] leading-snug">
+                        <h3 className="min-w-0 break-words pr-10 text-base font-bold text-[#1a1a1a] leading-snug [overflow-wrap:anywhere]">
                           {activity.titulo}
                         </h3>
-                        <p className="mt-2 text-sm text-[#1a1a1a] leading-relaxed">
+                        <p className="min-w-0 whitespace-pre-wrap break-words mt-2 text-sm text-[#1a1a1a] leading-relaxed [overflow-wrap:anywhere]">
                           {activity.descricao}
                         </p>
 
@@ -680,7 +723,7 @@ function Index() {
                         </div>
 
                         <div className="mt-3 space-y-1 text-xs text-[#1a1a1a]">
-                          <p>
+                          <p className="break-words [overflow-wrap:anywhere]">
                             <span className="font-medium text-[#1a1a1a]">• Responsável:</span>{" "}
                             {activity.responsavel}
                           </p>
@@ -707,26 +750,54 @@ function Index() {
                     )}
 
                     {overdue && !isEditing && (
-                      <span className="absolute bottom-4 right-14 max-w-[calc(100%-7rem)] truncate text-xs font-bold text-red-700">
+                      <span className="absolute bottom-3 right-14 flex h-10 max-w-[calc(100%-7rem)] items-center truncate text-sm font-bold text-red-700">
                         bolsas vão rolar
                       </span>
                     )}
 
-                    <Button
-                      type="button"
-                      onClick={() => handleComplete(activity.id)}
-                      disabled={completingId === activity.id || isEditing}
-                      aria-label="Concluir atividade"
-                      title="Concluir atividade"
-                      size="icon"
-                      className="absolute bottom-3 right-3 bg-[#22C55E] text-white hover:bg-[#22C55E]/90"
-                    >
-                      {completingId === activity.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Check className="h-5 w-5" />
-                      )}
-                    </Button>
+                    {!isEditing && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            type="button"
+                            disabled={completingId === activity.id}
+                            aria-label="Registrar conclusão"
+                            title="Registrar conclusão"
+                            size="icon"
+                            className="absolute bottom-3 right-3 bg-[#22C55E] text-white hover:bg-[#22C55E]/90"
+                          >
+                            {completingId === activity.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent align="end" side="top" className="w-72 p-3">
+                          <div className="mb-3 flex items-center gap-3">
+                            <CircularProgress value={activityProgress(activity)} />
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">Quem concluiu?</p>
+                              <p className="text-xs text-gray-500">Cada nome pode ser marcado uma vez.</p>
+                            </div>
+                          </div>
+                          <div className="max-h-56 space-y-1 overflow-y-auto">
+                            {activityResponsibles(activity).map((name) => {
+                              const done = activity.concluidos?.includes(name) ?? false;
+                              return (
+                                <button
+                                  key={name}
+                                  type="button"
+                                  disabled={done || completingId === activity.id}
+                                  onClick={() => handleResponsibleComplete(activity, name)}
+                                  className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-55"
+                                >
+                                  <Checkbox checked={done} disabled className="pointer-events-none" />
+                                  <span className={cn("min-w-0 break-words", done && "line-through")}>{name}</span>
+                                  {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    )}
                   </div>
                 );
               })}
