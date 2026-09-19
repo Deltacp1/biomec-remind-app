@@ -107,19 +107,15 @@ export async function completeActivityForResponsible(
   activity: Activity,
   responsible: string
 ): Promise<Activity> {
-  const responsibles = activityResponsibles(activity);
-  const completed = Array.from(new Set([...(activity.concluidos ?? []), responsible]));
-  const finished = responsibles.length > 0 && completed.length >= responsibles.length;
-  const patch = {
-    concluidos: completed,
-    concluida: finished,
-    concluida_em: finished ? new Date().toISOString() : null,
-  };
+  const { error: completionError } = await supabase.rpc("concluir_responsavel", {
+    p_activity_id: activity.id,
+    p_name: responsible,
+  });
+  if (completionError) throw completionError;
   const { data, error } = await supabase
     .from("atividades")
-    .update(patch)
-    .eq("id", activity.id)
     .select("*")
+    .eq("id", activity.id)
     .single();
   if (error) throw error;
   return data as Activity;
