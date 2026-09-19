@@ -92,7 +92,7 @@ export function StudentPicker({ students, selected, onChange, onStudentAdded, ha
           <div className="my-1 h-px bg-gray-200" />
           {adding ? (
             <div className="flex gap-2 p-1">
-              <Input value={newName} maxLength={100} onChange={(event) => setNewName(event.target.value)} placeholder="Nome do discente" className="min-h-10" />
+              <Input value={newName} minLength={2} maxLength={100} onChange={(event) => setNewName(event.target.value)} placeholder="Nome do discente" className="min-h-10" />
               <Button type="button" size="icon" onClick={saveStudent} disabled={saving} aria-label="Salvar discente">
                 <Check className="h-4 w-4" />
               </Button>

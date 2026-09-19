@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { StudentPicker } from "@/components/StudentPicker";
 import {
@@ -56,11 +55,11 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function CircularProgress({ value }: { value: number }) {
+function CircularProgress({ value, compact = false }: { value: number; compact?: boolean }) {
   const safeValue = Math.min(100, Math.max(0, value));
   return (
     <div
-      className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full"
+      className={cn("relative grid shrink-0 place-items-center rounded-full", compact ? "h-9 w-9" : "h-11 w-11")}
       style={{ background: `conic-gradient(var(--color-muted-foreground) ${safeValue * 3.6}deg, var(--color-muted) 0deg)` }}
       role="progressbar"
       aria-valuenow={safeValue}
@@ -68,7 +67,7 @@ function CircularProgress({ value }: { value: number }) {
       aria-valuemax={100}
       aria-label={`${safeValue}% concluído`}
     >
-      <div className="grid h-8 w-8 place-items-center rounded-full bg-white text-[10px] font-bold text-gray-700">
+      <div className={cn("grid place-items-center rounded-full bg-white font-bold text-gray-700", compact ? "h-6 w-6 text-[8px]" : "h-8 w-8 text-[10px]")}>
         {safeValue}%
       </div>
     </div>
@@ -141,7 +140,9 @@ function Index() {
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
     if (!form.title.trim()) newErrors.title = "Campo obrigatório";
+    else if (form.title.trim().length > 150) newErrors.title = "Use no máximo 150 caracteres";
     if (!form.description.trim()) newErrors.description = "Campo obrigatório";
+    else if (form.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
     if (!form.responsible.trim()) newErrors.responsible = "Campo obrigatório";
     if (!form.date) newErrors.date = "Campo obrigatório";
     if (!form.importance) newErrors.importance = "Campo obrigatório";
@@ -154,7 +155,9 @@ function Index() {
   const validateEdit = (): boolean => {
     const newErrors: Record<string, string> = {};
     if (!editForm.title.trim()) newErrors.title = "Campo obrigatório";
+    else if (editForm.title.trim().length > 150) newErrors.title = "Use no máximo 150 caracteres";
     if (!editForm.description.trim()) newErrors.description = "Campo obrigatório";
+    else if (editForm.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
     if (!editForm.responsible.trim()) newErrors.responsible = "Campo obrigatório";
     if (!editForm.date) newErrors.date = "Campo obrigatório";
     if (!editForm.importance) newErrors.importance = "Campo obrigatório";
@@ -367,6 +370,7 @@ function Index() {
                 </Label>
                 <Input
                   id="title"
+                  maxLength={150}
                   value={form.title}
                   onChange={(e) => handleChange("title", e.target.value)}
                   placeholder="Digite o título da atividade"
@@ -384,6 +388,7 @@ function Index() {
                 </Label>
                 <Textarea
                   id="description"
+                  maxLength={3000}
                   value={form.description}
                   onChange={(e) => handleChange("description", e.target.value)}
                   placeholder="Descreva os detalhes da atividade"
@@ -563,6 +568,7 @@ function Index() {
                           </Label>
                           <Input
                             id={`edit-title-${activity.id}`}
+                            maxLength={150}
                             value={editForm.title}
                             onChange={(e) => handleEditChange("title", e.target.value)}
                             className={cn(
@@ -579,6 +585,7 @@ function Index() {
                           </Label>
                           <Textarea
                             id={`edit-description-${activity.id}`}
+                            maxLength={3000}
                             value={editForm.description}
                             onChange={(e) => handleEditChange("description", e.target.value)}
                             rows={3}
@@ -750,9 +757,15 @@ function Index() {
                     )}
 
                     {overdue && !isEditing && (
-                      <span className="absolute bottom-3 right-14 flex h-10 max-w-[calc(100%-7rem)] items-center truncate text-sm font-bold text-red-700">
+                      <span className={cn("absolute bottom-3 flex h-10 items-center truncate text-sm font-bold text-red-700", activityResponsibles(activity).length > 1 && activityProgress(activity) > 0 ? "right-24 max-w-[calc(100%-9.5rem)]" : "right-14 max-w-[calc(100%-7rem)]")}>
                         bolsas vão rolar
                       </span>
+                    )}
+
+                    {!isEditing && activityResponsibles(activity).length > 1 && activityProgress(activity) > 0 && (
+                      <div className="absolute bottom-3 right-14" title={`${activityProgress(activity)}% concluído`}>
+                        <CircularProgress value={activityProgress(activity)} compact />
+                      </div>
                     )}
 
                     {!isEditing && (
@@ -788,7 +801,9 @@ function Index() {
                                   onClick={() => handleResponsibleComplete(activity, name)}
                                   className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-55"
                                 >
-                                  <Checkbox checked={done} disabled className="pointer-events-none" />
+                                  <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500", done && "bg-gray-700 text-white")}>
+                                    {done && <Check className="h-3.5 w-3.5" />}
+                                  </span>
                                   <span className={cn("min-w-0 break-words", done && "line-through")}>{name}</span>
                                   {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
                                 </button>
