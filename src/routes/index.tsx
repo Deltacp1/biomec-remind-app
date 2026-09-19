@@ -144,6 +144,7 @@ function Index() {
     if (!form.description.trim()) newErrors.description = "Campo obrigatório";
     else if (form.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
     if (!form.responsible.trim()) newErrors.responsible = "Campo obrigatório";
+    else if (form.responsible.length > 2000) newErrors.responsible = "Selecione menos responsáveis";
     if (!form.date) newErrors.date = "Campo obrigatório";
     if (!form.importance) newErrors.importance = "Campo obrigatório";
     if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
@@ -159,6 +160,7 @@ function Index() {
     if (!editForm.description.trim()) newErrors.description = "Campo obrigatório";
     else if (editForm.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
     if (!editForm.responsible.trim()) newErrors.responsible = "Campo obrigatório";
+    else if (editForm.responsible.length > 2000) newErrors.responsible = "Selecione menos responsáveis";
     if (!editForm.date) newErrors.date = "Campo obrigatório";
     if (!editForm.importance) newErrors.importance = "Campo obrigatório";
     if (editForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim()))
@@ -757,12 +759,12 @@ function Index() {
                     )}
 
                     {overdue && !isEditing && (
-                      <span className={cn("absolute bottom-3 flex h-10 items-center truncate text-sm font-bold text-red-700", activityResponsibles(activity).length > 1 && activityProgress(activity) > 0 ? "right-24 max-w-[calc(100%-9.5rem)]" : "right-14 max-w-[calc(100%-7rem)]")}>
+                      <span className={cn("absolute bottom-3 flex h-10 items-center truncate text-sm font-bold text-red-700", activityResponsibles(activity).length > 1 ? "right-24 max-w-[calc(100%-9.5rem)]" : "right-14 max-w-[calc(100%-7rem)]")}>
                         bolsas vão rolar
                       </span>
                     )}
 
-                    {!isEditing && activityResponsibles(activity).length > 1 && activityProgress(activity) > 0 && (
+                    {!isEditing && activityResponsibles(activity).length > 1 && (
                       <div className="absolute bottom-3 right-14" title={`${activityProgress(activity)}% concluído`}>
                         <CircularProgress value={activityProgress(activity)} compact />
                       </div>
