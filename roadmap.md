@@ -4,7 +4,7 @@
 - [x] Adicionar conclusão sem excluir o histórico.
 - [x] Marcar atividades concluídas na semana.
 - [x] Criar tabela de atividades concluídas por data.
-- [x] Aplicar no banco os campos e a permissão de conclusão.
+- [ ] Aplicar no banco os campos e a permissão de conclusão — verificação direta confirmou que o SQL ainda não foi executado.
 - [x] Entregar instruções de hospedagem na Vercel.
 - [x] Adicionar edição inline dos cards com botão de lápis.
 - [x] Destacar atividades atrasadas com borda vermelha e aviso “bolsas vão rolar”.
