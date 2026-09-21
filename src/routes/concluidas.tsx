@@ -1,14 +1,19 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Check, CheckCircle2, Loader2, RotateCcw, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
   type Activity,
+  activityProgress,
+  activityResponsibles,
   fetchActivities,
   formatDateBR,
   importanceConfig,
+  toggleActivityForResponsible,
 } from "@/lib/activities";
 
 export const Route = createFileRoute("/concluidas")({
@@ -28,6 +33,7 @@ export const Route = createFileRoute("/concluidas")({
 function CompletedPage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState<string | number | null>(null);
 
   useEffect(() => {
     fetchActivities()
@@ -35,6 +41,27 @@ function CompletedPage() {
       .catch(() => toast.error("Erro ao carregar atividades concluídas"))
       .finally(() => setLoading(false));
   }, []);
+
+  const toggleResponsible = async (activity: Activity, responsible: string) => {
+    setUpdatingId(activity.id);
+    try {
+      const updated = await toggleActivityForResponsible(activity, responsible);
+      setActivities((current) =>
+        updated.concluida
+          ? current.map((item) => (item.id === updated.id ? updated : item))
+          : current.filter((item) => item.id !== updated.id)
+      );
+      toast.success(`Conclusão de ${responsible} desfeita`, {
+        description: "A atividade voltou para o Painel.",
+      });
+    } catch {
+      toast.error("Erro ao desfazer a conclusão", {
+        description: "Execute o SQL atualizado de conclusão reversível.",
+      });
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F4F6]">
@@ -67,6 +94,7 @@ function CompletedPage() {
                     <th className="px-4 py-3 font-semibold">Responsável</th>
                     <th className="px-4 py-3 font-semibold">Importância</th>
                     <th className="px-4 py-3 font-semibold">Concluída em</th>
+                    <th className="px-4 py-3 text-right font-semibold">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -86,6 +114,55 @@ function CompletedPage() {
                           {activity.concluida_em
                             ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(activity.concluida_em))
                             : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={updatingId === activity.id}
+                              >
+                                {updatingId === activity.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <RotateCcw className="h-4 w-4" />
+                                )}
+                                Desfazer
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="end" className="w-72 p-3">
+                              <div className="mb-3">
+                                <p className="text-sm font-semibold text-gray-900">Retirar conclusão</p>
+                                <p className="text-xs text-gray-500">
+                                  Escolha a pessoa. A atividade voltará ao Painel.
+                                </p>
+                              </div>
+                              <div className="max-h-56 space-y-1 overflow-y-auto">
+                                {activityResponsibles(activity).map((name) => {
+                                  const done = activity.concluidos?.includes(name) ?? false;
+                                  return (
+                                    <Button
+                                      key={name}
+                                      type="button"
+                                      variant="ghost"
+                                      disabled={!done || updatingId === activity.id}
+                                      onClick={() => toggleResponsible(activity, name)}
+                                      className="flex min-h-10 w-full justify-start gap-3 px-2 text-left text-sm"
+                                    >
+                                      <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500", done && "bg-gray-700 text-white")}>
+                                        {done && <Check className="h-3.5 w-3.5" />}
+                                      </span>
+                                      <span className="min-w-0 break-words">{name}</span>
+                                      {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
+                                    </Button>
+                                  );
+                                })}
+                              </div>
+                              <p className="mt-2 text-xs text-gray-500">Progresso atual: {activityProgress(activity)}%</p>
+                            </PopoverContent>
+                          </Popover>
                         </td>
                       </tr>
                     );

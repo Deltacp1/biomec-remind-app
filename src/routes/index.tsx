@@ -8,6 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { StudentPicker } from "@/components/StudentPicker";
 import {
   Select,
@@ -31,7 +42,7 @@ import {
   fetchStudents,
   activityResponsibles,
   activityProgress,
-  completeActivityForResponsible,
+  toggleActivityForResponsible,
 } from "@/lib/activities";
 import { sendActivityEmail } from "@/lib/email.functions";
 
@@ -318,17 +329,19 @@ function Index() {
   };
 
   const handleResponsibleComplete = async (activity: Activity, responsible: string) => {
-    if (activity.concluidos?.includes(responsible)) return;
+    const wasDone = activity.concluidos?.includes(responsible) ?? false;
     setCompletingId(activity.id);
     try {
-      const updated = await completeActivityForResponsible(activity, responsible);
+      const updated = await toggleActivityForResponsible(activity, responsible);
       setActivities((prev) =>
         updated.concluida
           ? prev.filter((item) => item.id !== activity.id)
           : prev.map((item) => (item.id === activity.id ? updated : item))
       );
       toast.success(
-        updated.concluida
+        wasDone
+          ? `Conclusão de ${responsible} desfeita`
+          : updated.concluida
           ? "Todos concluíram a atividade"
           : `${responsible} foi marcado como concluído`
       );
@@ -547,20 +560,42 @@ function Index() {
                       (urgent || overdue) && "animate-pulse-border border-2 border-red-500"
                     )}
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(activity.id)}
-                      disabled={deletingId === activity.id}
-                      aria-label="Excluir atividade"
-                      title="Excluir atividade"
-                      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full text-[#1a1a1a] transition-colors hover:bg-black/10 disabled:opacity-50"
-                    >
-                      {deletingId === activity.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          disabled={deletingId === activity.id}
+                          aria-label="Excluir atividade"
+                          title="Excluir atividade"
+                          size="icon"
+                          variant="ghost"
+                          className="absolute right-2 top-2 h-9 w-9 text-[#1a1a1a] hover:bg-black/10"
+                        >
+                          {deletingId === activity.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="max-w-sm">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            A atividade “{activity.titulo}” será excluída permanentemente.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDelete(activity.id)}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
 
                     {isEditing ? (
                       <div className="space-y-3 pr-10">
@@ -789,26 +824,27 @@ function Index() {
                             <CircularProgress value={activityProgress(activity)} />
                             <div>
                               <p className="text-sm font-semibold text-gray-900">Quem concluiu?</p>
-                              <p className="text-xs text-gray-500">Cada nome pode ser marcado uma vez.</p>
+                              <p className="text-xs text-gray-500">Clique novamente para desfazer.</p>
                             </div>
                           </div>
                           <div className="max-h-56 space-y-1 overflow-y-auto">
                             {activityResponsibles(activity).map((name) => {
                               const done = activity.concluidos?.includes(name) ?? false;
                               return (
-                                <button
+                                <Button
                                   key={name}
                                   type="button"
-                                  disabled={done || completingId === activity.id}
+                                  disabled={completingId === activity.id}
                                   onClick={() => handleResponsibleComplete(activity, name)}
-                                  className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-55"
+                                  variant="ghost"
+                                  className="flex min-h-10 w-full justify-start gap-3 px-2 text-left text-sm hover:bg-gray-100"
                                 >
                                   <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500", done && "bg-gray-700 text-white")}>
                                     {done && <Check className="h-3.5 w-3.5" />}
                                   </span>
                                   <span className={cn("min-w-0 break-words", done && "line-through")}>{name}</span>
                                   {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>

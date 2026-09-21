@@ -12,3 +12,6 @@
 - [x] Adicionar seleção múltipla, opção “Todos” e cadastro de discentes.
 - [x] Adicionar conclusão individual e progresso por responsável.
 - [ ] Executar no banco o SQL de discentes e progresso — aguardando o responsável.
+- [x] Pedir confirmação antes de excluir uma atividade.
+- [x] Permitir marcar e desmarcar a conclusão de cada responsável.
+- [ ] Executar no banco o SQL atualizado de conclusão reversível — aguardando o responsável.

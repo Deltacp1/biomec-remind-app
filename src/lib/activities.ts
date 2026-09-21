@@ -103,7 +103,7 @@ export async function addStudent(nome: string): Promise<Student> {
   return data as Student;
 }
 
-export async function completeActivityForResponsible(
+export async function toggleActivityForResponsible(
   activity: Activity,
   responsible: string
 ): Promise<Activity> {
