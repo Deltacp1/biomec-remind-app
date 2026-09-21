@@ -39,9 +39,7 @@ export function isWithinTwoDays(dateStr: string): boolean {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const activityDate = new Date(dateStr + "T00:00:00");
-  const diffDays = Math.ceil(
-    (activityDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-  );
+  const diffDays = Math.ceil((activityDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   return diffDays >= 0 && diffDays <= 2;
 }
 
@@ -105,7 +103,7 @@ export async function addStudent(nome: string): Promise<Student> {
 
 export async function toggleActivityForResponsible(
   activity: Activity,
-  responsible: string
+  responsible: string,
 ): Promise<Activity> {
   const { error: completionError } = await supabase.rpc("concluir_responsavel", {
     p_activity_id: activity.id,
@@ -131,7 +129,7 @@ export async function updateActivity(
     data: string;
     importancia: Importance;
     responsaveis?: string[];
-  }
+  },
 ): Promise<void> {
   const { error } = await supabase.from("atividades").update(activity).eq("id", id);
   if (error) throw error;

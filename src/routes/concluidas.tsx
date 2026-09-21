@@ -22,7 +22,10 @@ export const Route = createFileRoute("/concluidas")({
       { title: "Atividades Concluídas - PET Biomecanica" },
       { name: "description", content: "Histórico de atividades concluídas do PET Biomecanica" },
       { property: "og:title", content: "Atividades Concluídas - PET Biomecanica" },
-      { property: "og:description", content: "Histórico de atividades concluídas do PET Biomecanica" },
+      {
+        property: "og:description",
+        content: "Histórico de atividades concluídas do PET Biomecanica",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -49,7 +52,7 @@ function CompletedPage() {
       setActivities((current) =>
         updated.concluida
           ? current.map((item) => (item.id === updated.id ? updated : item))
-          : current.filter((item) => item.id !== updated.id)
+          : current.filter((item) => item.id !== updated.id),
       );
       toast.success(`Conclusão de ${responsible} desfeita`, {
         description: "A atividade voltou para o Painel.",
@@ -102,17 +105,28 @@ function CompletedPage() {
                     const config = importanceConfig[activity.importancia] ?? importanceConfig.Baixa;
                     return (
                       <tr key={activity.id} className="text-gray-700">
-                        <td className="whitespace-nowrap px-4 py-3">{formatDateBR(activity.data)}</td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          {formatDateBR(activity.data)}
+                        </td>
                         <td className="px-4 py-3 font-medium text-gray-900">{activity.titulo}</td>
                         <td className="px-4 py-3">{activity.responsavel}</td>
                         <td className="px-4 py-3">
-                          <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", config.bg, config.text)}>
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              config.bg,
+                              config.text,
+                            )}
+                          >
                             {activity.importancia}
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           {activity.concluida_em
-                            ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(activity.concluida_em))
+                            ? new Intl.DateTimeFormat("pt-BR", {
+                                dateStyle: "short",
+                                timeStyle: "short",
+                              }).format(new Date(activity.concluida_em))
                             : "—"}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -134,7 +148,9 @@ function CompletedPage() {
                             </PopoverTrigger>
                             <PopoverContent align="end" className="w-72 p-3">
                               <div className="mb-3">
-                                <p className="text-sm font-semibold text-gray-900">Retirar conclusão</p>
+                                <p className="text-sm font-semibold text-gray-900">
+                                  Retirar conclusão
+                                </p>
                                 <p className="text-xs text-gray-500">
                                   Escolha a pessoa. A atividade voltará ao Painel.
                                 </p>
@@ -151,16 +167,25 @@ function CompletedPage() {
                                       onClick={() => toggleResponsible(activity, name)}
                                       className="flex min-h-10 w-full justify-start gap-3 px-2 text-left text-sm"
                                     >
-                                      <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500", done && "bg-gray-700 text-white")}>
+                                      <span
+                                        className={cn(
+                                          "grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500",
+                                          done && "bg-gray-700 text-white",
+                                        )}
+                                      >
                                         {done && <Check className="h-3.5 w-3.5" />}
                                       </span>
                                       <span className="min-w-0 break-words">{name}</span>
-                                      {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
+                                      {done && (
+                                        <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />
+                                      )}
                                     </Button>
                                   );
                                 })}
                               </div>
-                              <p className="mt-2 text-xs text-gray-500">Progresso atual: {activityProgress(activity)}%</p>
+                              <p className="mt-2 text-xs text-gray-500">
+                                Progresso atual: {activityProgress(activity)}%
+                              </p>
                             </PopoverContent>
                           </Popover>
                         </td>
@@ -176,7 +201,9 @@ function CompletedPage() {
 
       <footer className="bg-[#111827]">
         <div className="mx-auto max-w-6xl px-4 py-5 text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-white">PET BIOMECANICA</p>
+          <p className="text-sm font-semibold uppercase tracking-wider text-white">
+            PET BIOMECANICA
+          </p>
         </div>
       </footer>
     </div>
