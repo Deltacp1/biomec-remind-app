@@ -8,6 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { StudentPicker } from "@/components/StudentPicker";
 import {
   Select,
@@ -31,7 +42,7 @@ import {
   fetchStudents,
   activityResponsibles,
   activityProgress,
-  completeActivityForResponsible,
+  toggleActivityForResponsible,
 } from "@/lib/activities";
 import { sendActivityEmail } from "@/lib/email.functions";
 
@@ -59,15 +70,25 @@ function CircularProgress({ value, compact = false }: { value: number; compact?:
   const safeValue = Math.min(100, Math.max(0, value));
   return (
     <div
-      className={cn("relative grid shrink-0 place-items-center rounded-full", compact ? "h-9 w-9" : "h-11 w-11")}
-      style={{ background: `conic-gradient(var(--color-muted-foreground) ${safeValue * 3.6}deg, var(--color-muted) 0deg)` }}
+      className={cn(
+        "relative grid shrink-0 place-items-center rounded-full",
+        compact ? "h-9 w-9" : "h-11 w-11",
+      )}
+      style={{
+        background: `conic-gradient(var(--color-muted-foreground) ${safeValue * 3.6}deg, var(--color-muted) 0deg)`,
+      }}
       role="progressbar"
       aria-valuenow={safeValue}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={`${safeValue}% concluído`}
     >
-      <div className={cn("grid place-items-center rounded-full bg-white font-bold text-gray-700", compact ? "h-6 w-6 text-[8px]" : "h-8 w-8 text-[10px]")}>
+      <div
+        className={cn(
+          "grid place-items-center rounded-full bg-white font-bold text-gray-700",
+          compact ? "h-6 w-6 text-[8px]" : "h-8 w-8 text-[10px]",
+        )}
+      >
         {safeValue}%
       </div>
     </div>
@@ -120,8 +141,14 @@ function Index() {
       .catch(() => toast.error("Erro ao carregar os discentes"));
   }, [loadActivities]);
 
-  const selectedNames = form.responsible.split(",").map((name) => name.trim()).filter(Boolean);
-  const selectedEditNames = editForm.responsible.split(",").map((name) => name.trim()).filter(Boolean);
+  const selectedNames = form.responsible
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const selectedEditNames = editForm.responsible
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
 
   const handleChange = useCallback(
     (field: keyof typeof form, value: string) => {
@@ -134,7 +161,7 @@ function Index() {
         });
       }
     },
-    [errors]
+    [errors],
   );
 
   const validate = (): boolean => {
@@ -142,7 +169,8 @@ function Index() {
     if (!form.title.trim()) newErrors.title = "Campo obrigatório";
     else if (form.title.trim().length > 150) newErrors.title = "Use no máximo 150 caracteres";
     if (!form.description.trim()) newErrors.description = "Campo obrigatório";
-    else if (form.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
+    else if (form.description.trim().length > 3000)
+      newErrors.description = "Use no máximo 3.000 caracteres";
     if (!form.responsible.trim()) newErrors.responsible = "Campo obrigatório";
     else if (form.responsible.length > 2000) newErrors.responsible = "Selecione menos responsáveis";
     if (!form.date) newErrors.date = "Campo obrigatório";
@@ -158,9 +186,11 @@ function Index() {
     if (!editForm.title.trim()) newErrors.title = "Campo obrigatório";
     else if (editForm.title.trim().length > 150) newErrors.title = "Use no máximo 150 caracteres";
     if (!editForm.description.trim()) newErrors.description = "Campo obrigatório";
-    else if (editForm.description.trim().length > 3000) newErrors.description = "Use no máximo 3.000 caracteres";
+    else if (editForm.description.trim().length > 3000)
+      newErrors.description = "Use no máximo 3.000 caracteres";
     if (!editForm.responsible.trim()) newErrors.responsible = "Campo obrigatório";
-    else if (editForm.responsible.length > 2000) newErrors.responsible = "Selecione menos responsáveis";
+    else if (editForm.responsible.length > 2000)
+      newErrors.responsible = "Selecione menos responsáveis";
     if (!editForm.date) newErrors.date = "Campo obrigatório";
     if (!editForm.importance) newErrors.importance = "Campo obrigatório";
     if (editForm.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editForm.email.trim()))
@@ -180,7 +210,7 @@ function Index() {
         });
       }
     },
-    [editErrors]
+    [editErrors],
   );
 
   const startEdit = (activity: Activity) => {
@@ -219,9 +249,9 @@ function Index() {
     try {
       await updateActivity(id, updatedActivity);
       setActivities((prev) =>
-        prev.map((activity) =>
-          activity.id === id ? { ...activity, ...updatedActivity } : activity
-        ).sort((a, b) => a.data.localeCompare(b.data))
+        prev
+          .map((activity) => (activity.id === id ? { ...activity, ...updatedActivity } : activity))
+          .sort((a, b) => a.data.localeCompare(b.data)),
       );
       setEditingId(null);
       setEditErrors({});
@@ -318,19 +348,21 @@ function Index() {
   };
 
   const handleResponsibleComplete = async (activity: Activity, responsible: string) => {
-    if (activity.concluidos?.includes(responsible)) return;
+    const wasDone = activity.concluidos?.includes(responsible) ?? false;
     setCompletingId(activity.id);
     try {
-      const updated = await completeActivityForResponsible(activity, responsible);
+      const updated = await toggleActivityForResponsible(activity, responsible);
       setActivities((prev) =>
         updated.concluida
           ? prev.filter((item) => item.id !== activity.id)
-          : prev.map((item) => (item.id === activity.id ? updated : item))
+          : prev.map((item) => (item.id === activity.id ? updated : item)),
       );
       toast.success(
-        updated.concluida
-          ? "Todos concluíram a atividade"
-          : `${responsible} foi marcado como concluído`
+        wasDone
+          ? `Conclusão de ${responsible} desfeita`
+          : updated.concluida
+            ? "Todos concluíram a atividade"
+            : `${responsible} foi marcado como concluído`,
       );
     } catch {
       toast.error("Erro ao registrar a conclusão", {
@@ -346,9 +378,7 @@ function Index() {
       <header className="bg-white border-b border-gray-200">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
-            <h1 className="text-xl font-bold text-gray-900 tracking-tight">
-              Sistema de Lembretes
-            </h1>
+            <h1 className="text-xl font-bold text-gray-900 tracking-tight">Sistema de Lembretes</h1>
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
               <Settings className="h-5 w-5 text-gray-600" />
             </div>
@@ -378,7 +408,7 @@ function Index() {
                   placeholder="Digite o título da atividade"
                   className={cn(
                     "mt-1.5 min-h-[44px]",
-                    errors.title && "border-red-500 focus-visible:ring-red-500"
+                    errors.title && "border-red-500 focus-visible:ring-red-500",
                   )}
                 />
                 {errors.title && <p className="mt-1 text-xs text-red-500">{errors.title}</p>}
@@ -397,7 +427,7 @@ function Index() {
                   rows={3}
                   className={cn(
                     "mt-1.5 min-h-[44px] resize-none",
-                    errors.description && "border-red-500 focus-visible:ring-red-500"
+                    errors.description && "border-red-500 focus-visible:ring-red-500",
                   )}
                 />
                 {errors.description && (
@@ -415,7 +445,11 @@ function Index() {
                       students={students}
                       selected={selectedNames}
                       onChange={(names) => handleChange("responsible", names.join(", "))}
-                      onStudentAdded={(student) => setStudents((current) => [...current, student].sort((a, b) => a.nome.localeCompare(b.nome)))}
+                      onStudentAdded={(student) =>
+                        setStudents((current) =>
+                          [...current, student].sort((a, b) => a.nome.localeCompare(b.nome)),
+                        )
+                      }
                       hasError={Boolean(errors.responsible)}
                     />
                   </div>
@@ -435,7 +469,7 @@ function Index() {
                     onChange={(e) => handleChange("date", e.target.value)}
                     className={cn(
                       "mt-1.5 min-h-[44px]",
-                      errors.date && "border-red-500 focus-visible:ring-red-500"
+                      errors.date && "border-red-500 focus-visible:ring-red-500",
                     )}
                   />
                   {errors.date && <p className="mt-1 text-xs text-red-500">{errors.date}</p>}
@@ -455,7 +489,7 @@ function Index() {
                   placeholder="nome@exemplo.com"
                   className={cn(
                     "mt-1.5 min-h-[44px]",
-                    errors.email && "border-red-500 focus-visible:ring-red-500"
+                    errors.email && "border-red-500 focus-visible:ring-red-500",
                   )}
                 />
                 {errors.email ? (
@@ -479,7 +513,7 @@ function Index() {
                     id="importance"
                     className={cn(
                       "mt-1.5 w-full min-h-[44px]",
-                      errors.importance && "border-red-500 focus:ring-red-500"
+                      errors.importance && "border-red-500 focus:ring-red-500",
                     )}
                   >
                     <SelectValue placeholder="Selecione a importância" />
@@ -544,28 +578,53 @@ function Index() {
                     key={activity.id}
                     className={cn(
                       "relative flex flex-col rounded-xl bg-[#FFEA79] p-5 pb-14 shadow-sm transition-transform hover:scale-[1.02]",
-                      (urgent || overdue) && "animate-pulse-border border-2 border-red-500"
+                      (urgent || overdue) && "animate-pulse-border border-2 border-red-500",
                     )}
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(activity.id)}
-                      disabled={deletingId === activity.id}
-                      aria-label="Excluir atividade"
-                      title="Excluir atividade"
-                      className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full text-[#1a1a1a] transition-colors hover:bg-black/10 disabled:opacity-50"
-                    >
-                      {deletingId === activity.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          disabled={deletingId === activity.id}
+                          aria-label="Excluir atividade"
+                          title="Excluir atividade"
+                          size="icon"
+                          variant="ghost"
+                          className="absolute right-2 top-2 h-9 w-9 text-[#1a1a1a] hover:bg-black/10"
+                        >
+                          {deletingId === activity.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="max-w-sm">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            A atividade “{activity.titulo}” será excluída permanentemente.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => handleDelete(activity.id)}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
 
                     {isEditing ? (
                       <div className="space-y-3 pr-10">
                         <div>
-                          <Label htmlFor={`edit-title-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-title-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             Atividade
                           </Label>
                           <Input
@@ -575,14 +634,19 @@ function Index() {
                             onChange={(e) => handleEditChange("title", e.target.value)}
                             className={cn(
                               "mt-1 min-h-[44px] bg-white/80",
-                              editErrors.title && "border-red-500 focus-visible:ring-red-500"
+                              editErrors.title && "border-red-500 focus-visible:ring-red-500",
                             )}
                           />
-                          {editErrors.title && <p className="mt-1 text-xs text-red-600">{editErrors.title}</p>}
+                          {editErrors.title && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.title}</p>
+                          )}
                         </div>
 
                         <div>
-                          <Label htmlFor={`edit-description-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-description-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             Descrição
                           </Label>
                           <Textarea
@@ -593,7 +657,7 @@ function Index() {
                             rows={3}
                             className={cn(
                               "mt-1 min-h-[44px] resize-none bg-white/80",
-                              editErrors.description && "border-red-500 focus-visible:ring-red-500"
+                              editErrors.description && "border-red-500 focus-visible:ring-red-500",
                             )}
                           />
                           {editErrors.description && (
@@ -602,15 +666,26 @@ function Index() {
                         </div>
 
                         <div>
-                          <Label htmlFor={`edit-responsible-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-responsible-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             Responsável
                           </Label>
                           <div className="mt-1">
                             <StudentPicker
                               students={students}
                               selected={selectedEditNames}
-                              onChange={(names) => handleEditChange("responsible", names.join(", "))}
-                              onStudentAdded={(student) => setStudents((current) => [...current, student].sort((a, b) => a.nome.localeCompare(b.nome)))}
+                              onChange={(names) =>
+                                handleEditChange("responsible", names.join(", "))
+                              }
+                              onStudentAdded={(student) =>
+                                setStudents((current) =>
+                                  [...current, student].sort((a, b) =>
+                                    a.nome.localeCompare(b.nome),
+                                  ),
+                                )
+                              }
                               hasError={Boolean(editErrors.responsible)}
                             />
                           </div>
@@ -620,7 +695,10 @@ function Index() {
                         </div>
 
                         <div>
-                          <Label htmlFor={`edit-email-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-email-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             E-mail
                           </Label>
                           <Input
@@ -630,14 +708,19 @@ function Index() {
                             onChange={(e) => handleEditChange("email", e.target.value)}
                             className={cn(
                               "mt-1 min-h-[44px] bg-white/80",
-                              editErrors.email && "border-red-500 focus-visible:ring-red-500"
+                              editErrors.email && "border-red-500 focus-visible:ring-red-500",
                             )}
                           />
-                          {editErrors.email && <p className="mt-1 text-xs text-red-600">{editErrors.email}</p>}
+                          {editErrors.email && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.email}</p>
+                          )}
                         </div>
 
                         <div>
-                          <Label htmlFor={`edit-date-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-date-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             Data
                           </Label>
                           <Input
@@ -647,25 +730,32 @@ function Index() {
                             onChange={(e) => handleEditChange("date", e.target.value)}
                             className={cn(
                               "mt-1 min-h-[44px] bg-white/80",
-                              editErrors.date && "border-red-500 focus-visible:ring-red-500"
+                              editErrors.date && "border-red-500 focus-visible:ring-red-500",
                             )}
                           />
-                          {editErrors.date && <p className="mt-1 text-xs text-red-600">{editErrors.date}</p>}
+                          {editErrors.date && (
+                            <p className="mt-1 text-xs text-red-600">{editErrors.date}</p>
+                          )}
                         </div>
 
                         <div>
-                          <Label htmlFor={`edit-importance-${activity.id}`} className="text-xs font-semibold text-[#1a1a1a]">
+                          <Label
+                            htmlFor={`edit-importance-${activity.id}`}
+                            className="text-xs font-semibold text-[#1a1a1a]"
+                          >
                             Importância
                           </Label>
                           <Select
                             value={editForm.importance}
-                            onValueChange={(value) => handleEditChange("importance", value as Importance)}
+                            onValueChange={(value) =>
+                              handleEditChange("importance", value as Importance)
+                            }
                           >
                             <SelectTrigger
                               id={`edit-importance-${activity.id}`}
                               className={cn(
                                 "mt-1 min-h-[44px] bg-white/80",
-                                editErrors.importance && "border-red-500 focus:ring-red-500"
+                                editErrors.importance && "border-red-500 focus:ring-red-500",
                               )}
                             >
                               <SelectValue placeholder="Selecione" />
@@ -724,7 +814,7 @@ function Index() {
                             className={cn(
                               "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
                               config.bg,
-                              config.text
+                              config.text,
                             )}
                           >
                             {activity.importancia}
@@ -759,13 +849,23 @@ function Index() {
                     )}
 
                     {overdue && !isEditing && (
-                      <span className={cn("absolute bottom-3 flex h-10 items-center truncate text-sm font-bold text-red-700", activityResponsibles(activity).length > 1 ? "right-24 max-w-[calc(100%-9.5rem)]" : "right-14 max-w-[calc(100%-7rem)]")}>
+                      <span
+                        className={cn(
+                          "absolute bottom-3 flex h-10 items-center truncate text-sm font-bold text-red-700",
+                          activityResponsibles(activity).length > 1
+                            ? "right-24 max-w-[calc(100%-9.5rem)]"
+                            : "right-14 max-w-[calc(100%-7rem)]",
+                        )}
+                      >
                         bolsas vão rolar
                       </span>
                     )}
 
                     {!isEditing && activityResponsibles(activity).length > 1 && (
-                      <div className="absolute bottom-3 right-14" title={`${activityProgress(activity)}% concluído`}>
+                      <div
+                        className="absolute bottom-3 right-14"
+                        title={`${activityProgress(activity)}% concluído`}
+                      >
                         <CircularProgress value={activityProgress(activity)} compact />
                       </div>
                     )}
@@ -781,7 +881,11 @@ function Index() {
                             size="icon"
                             className="absolute bottom-3 right-3 bg-[#22C55E] text-white hover:bg-[#22C55E]/90"
                           >
-                            {completingId === activity.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-5 w-5" />}
+                            {completingId === activity.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Check className="h-5 w-5" />
+                            )}
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent align="end" side="top" className="w-72 p-3">
@@ -789,26 +893,38 @@ function Index() {
                             <CircularProgress value={activityProgress(activity)} />
                             <div>
                               <p className="text-sm font-semibold text-gray-900">Quem concluiu?</p>
-                              <p className="text-xs text-gray-500">Cada nome pode ser marcado uma vez.</p>
+                              <p className="text-xs text-gray-500">
+                                Clique novamente para desfazer.
+                              </p>
                             </div>
                           </div>
                           <div className="max-h-56 space-y-1 overflow-y-auto">
                             {activityResponsibles(activity).map((name) => {
                               const done = activity.concluidos?.includes(name) ?? false;
                               return (
-                                <button
+                                <Button
                                   key={name}
                                   type="button"
-                                  disabled={done || completingId === activity.id}
+                                  disabled={completingId === activity.id}
                                   onClick={() => handleResponsibleComplete(activity, name)}
-                                  className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-55"
+                                  variant="ghost"
+                                  className="flex min-h-10 w-full justify-start gap-3 px-2 text-left text-sm hover:bg-gray-100"
                                 >
-                                  <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500", done && "bg-gray-700 text-white")}>
+                                  <span
+                                    className={cn(
+                                      "grid h-4 w-4 shrink-0 place-items-center rounded-sm border border-gray-500",
+                                      done && "bg-gray-700 text-white",
+                                    )}
+                                  >
                                     {done && <Check className="h-3.5 w-3.5" />}
                                   </span>
-                                  <span className={cn("min-w-0 break-words", done && "line-through")}>{name}</span>
+                                  <span
+                                    className={cn("min-w-0 break-words", done && "line-through")}
+                                  >
+                                    {name}
+                                  </span>
                                   {done && <UserCheck className="ml-auto h-4 w-4 text-[#22C55E]" />}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
