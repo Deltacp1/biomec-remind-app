@@ -50,10 +50,11 @@ function calendarDays(month: Date): (Date | null)[] {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const count = new Date(year, monthIndex + 1, 0).getDate();
-  return [
+  const days = [
     ...Array.from({ length: new Date(year, monthIndex, 1).getDay() }, () => null),
     ...Array.from({ length: count }, (_, index) => new Date(year, monthIndex, index + 1)),
   ];
+  return [...days, ...Array.from({ length: (7 - (days.length % 7)) % 7 }, () => null)];
 }
 
 function toISODate(d: Date): string {
@@ -84,6 +85,7 @@ function WeekPage() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [selectedDate, setSelectedDate] = useState<string | null>(() => toISODate(new Date()));
 
   useEffect(() => {
     fetchActivities()
@@ -101,6 +103,7 @@ function WeekPage() {
   const first = toISODate(days[0]);
   const last = toISODate(days[6]);
   const monthDays = calendarDays(selectedMonth);
+  const selectedActivities = selectedDate ? (activitiesByDatePlaceholder()) : [];
   const activitiesByDate = new Map<string, Activity[]>();
   for (const activity of activities) {
     const dated = activitiesByDate.get(activity.data) ?? [];
