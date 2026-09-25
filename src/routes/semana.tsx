@@ -50,10 +50,11 @@ function calendarDays(month: Date): (Date | null)[] {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const count = new Date(year, monthIndex + 1, 0).getDate();
-  return [
+  const days = [
     ...Array.from({ length: new Date(year, monthIndex, 1).getDay() }, () => null),
     ...Array.from({ length: count }, (_, index) => new Date(year, monthIndex, index + 1)),
   ];
+  return [...days, ...Array.from({ length: (7 - (days.length % 7)) % 7 }, () => null)];
 }
 
 function toISODate(d: Date): string {
@@ -84,6 +85,7 @@ function WeekPage() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [selectedDate, setSelectedDate] = useState<string | null>(() => toISODate(new Date()));
 
   useEffect(() => {
     fetchActivities()
@@ -107,8 +109,11 @@ function WeekPage() {
     dated.push(activity);
     activitiesByDate.set(activity.data, dated);
   }
-  const changeMonth = (offset: number) =>
+  const selectedActivities = selectedDate ? (activitiesByDate.get(selectedDate) ?? []) : [];
+  const changeMonth = (offset: number) => {
+    setSelectedDate(null);
     setSelectedMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F4F6]">
@@ -139,7 +144,7 @@ function WeekPage() {
                 <Button type="button" size="icon" variant="outline" aria-label="Mês anterior" title="Mês anterior" onClick={() => changeMonth(-1)}><ChevronLeft /></Button>
                 <h2 className="min-w-40 text-center text-base font-bold text-foreground" aria-live="polite">{monthFormatter.format(selectedMonth).replace(/^./, (letter) => letter.toUpperCase())}</h2>
                 <Button type="button" size="icon" variant="outline" aria-label="Próximo mês" title="Próximo mês" onClick={() => changeMonth(1)}><ChevronRight /></Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => { const now = new Date(); setSelectedMonth(new Date(now.getFullYear(), now.getMonth(), 1)); }}>Hoje</Button>
+                 <Button type="button" size="sm" variant="outline" onClick={() => { const now = new Date(); setSelectedMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSelectedDate(toISODate(now)); }}>Hoje</Button>
               </div>
             )}
           </div>
@@ -149,63 +154,59 @@ function WeekPage() {
               <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
             </div>
           ) : view === "month" ? (
-            <>
-              <div className="hidden overflow-hidden rounded-md border border-border bg-background md:block">
+            <div className="space-y-6">
+              <div className="overflow-hidden rounded-md border border-border bg-background">
                 <div className="grid grid-cols-7 border-b border-border bg-muted">
-                  {SHORT_WEEKDAYS.map((name) => <div key={name} className="px-2 py-3 text-center text-xs font-semibold text-muted-foreground">{name}</div>)}
+                  {SHORT_WEEKDAYS.map((name) => <div key={name} className="py-3 text-center text-xs font-semibold text-muted-foreground">{name}</div>)}
                 </div>
                 <div className="grid grid-cols-7">
                   {monthDays.map((day, index) => {
-                    if (!day) return <div key={`blank-${index}`} className="min-h-32 border-b border-r border-border bg-muted/40" aria-hidden="true" />;
+                    if (!day) return <div key={`blank-${index}`} className="min-h-16 border-b border-r border-border bg-muted/40 sm:min-h-24" aria-hidden="true" />;
                     const iso = toISODate(day);
-                    const dated = activitiesByDate.get(iso) ?? [];
+                    const count = activitiesByDate.get(iso)?.length ?? 0;
                     return (
-                      <div key={iso} className={cn("min-h-32 min-w-0 border-b border-r border-border p-2", iso === todayISO && "bg-accent/70")} aria-label={`${formatDateBR(iso)}: ${dated.length} ${dated.length === 1 ? "atividade" : "atividades"}`}>
-                        <span className={cn("mb-2 inline-flex size-7 items-center justify-center rounded-full text-sm font-semibold text-foreground", iso === todayISO && "bg-primary text-primary-foreground")}>{day.getDate()}</span>
-                        <div className="space-y-1">
-                          {dated.map((activity) => (
-                            <div key={activity.id} className="min-w-0 rounded-sm bg-pet-gold px-2 py-1.5 text-card-foreground" title={`${activity.titulo} — ${activity.importancia}${activity.concluida ? " — Concluída" : ""}`}>
-                              <span className="flex min-w-0 items-start gap-1 text-xs font-semibold">
-                                {activity.concluida && <Check className="mt-0.5 size-3 shrink-0" aria-label="Concluída" />}
-                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{activity.titulo}</span>
-                              </span>
-                              <span className="mt-1 block text-[11px]">{activity.importancia}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      <Button
+                        key={iso}
+                        type="button"
+                        variant="ghost"
+                        aria-label={`${formatDateBR(iso)}: ${count} ${count === 1 ? "atividade" : "atividades"}`}
+                        aria-pressed={selectedDate === iso}
+                        onClick={() => setSelectedDate(iso)}
+                        className={cn(
+                          "h-auto min-h-16 min-w-0 flex-col gap-1 rounded-none border-b border-r border-border px-1 py-2 text-foreground hover:bg-accent sm:min-h-24",
+                          count > 0 && "bg-calendar-activity text-calendar-activity-foreground hover:bg-calendar-activity/80",
+                          selectedDate === iso && "relative z-10 ring-2 ring-inset ring-pet-blue",
+                        )}
+                      >
+                        <span className={cn("flex size-7 items-center justify-center rounded-full text-sm font-semibold", iso === todayISO && "bg-pet-blue text-primary-foreground")}>{day.getDate()}</span>
+                        {count > 0 && <><span className="size-1.5 rounded-full bg-calendar-activity-foreground sm:hidden" aria-hidden="true" /><span className="hidden text-xs font-semibold leading-tight sm:block">{count} {count === 1 ? "atividade" : "atividades"}</span></>}
+                      </Button>
                     );
                   })}
                 </div>
               </div>
-              <div className="space-y-3 md:hidden">
-                {monthDays.filter((day): day is Date => day !== null).filter((day) => (activitiesByDate.get(toISODate(day))?.length ?? 0) > 0 || toISODate(day) === todayISO).map((day) => {
-                  const iso = toISODate(day);
-                  const dated = activitiesByDate.get(iso) ?? [];
-                  return (
-                    <section key={iso} className={cn("border-l-4 border-border bg-background px-4 py-3", iso === todayISO && "border-primary")}>
-                      <h3 className="mb-2 text-sm font-bold text-foreground">{WEEKDAYS[day.getDay()]}, {formatDateBR(iso)}{iso === todayISO && <span className="ml-2 text-primary">Hoje</span>}</h3>
-                      {dated.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma atividade neste dia.</p> : (
-                        <div className="space-y-2">
-                          {dated.map((activity) => (
-                            <div key={activity.id} className="min-w-0 rounded-sm bg-pet-gold p-3 text-card-foreground">
-                              <div className="flex items-start gap-2 text-sm font-semibold">
-                                {activity.concluida && <Check className="mt-0.5 size-4 shrink-0" aria-label="Concluída" />}
-                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">{activity.titulo}</span>
-                              </div>
-                              <p className="mt-1 text-xs">{activity.importancia} · {activityResponsibles(activity).join(", ")}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </section>
-                  );
-                })}
-                {monthDays.filter((day): day is Date => day !== null).every((day) => (activitiesByDate.get(toISODate(day))?.length ?? 0) === 0) && !monthDays.some((day) => day && toISODate(day) === todayISO) && (
-                  <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma atividade neste mês.</p>
-                )}
-              </div>
-            </>
+              {selectedDate && (
+                <section aria-live="polite" className="border-t border-border pt-5">
+                  <h3 className="mb-4 text-base font-bold text-foreground">{WEEKDAYS[new Date(`${selectedDate}T12:00:00`).getDay()]}, {formatDateBR(selectedDate)}</h3>
+                  {selectedActivities.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Nenhuma atividade neste dia.</p>
+                  ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {selectedActivities.map((activity) => (
+                        <article key={activity.id} className="min-w-0 rounded-md bg-pet-gold p-4 text-card-foreground">
+                          <div className="flex items-start gap-2 font-bold">
+                            {activity.concluida && <Check className="mt-0.5 size-4 shrink-0" aria-label="Concluída" />}
+                            <h4 className="min-w-0 break-words [overflow-wrap:anywhere]">{activity.titulo}</h4>
+                          </div>
+                          <p className="mt-2 whitespace-pre-wrap break-words text-sm [overflow-wrap:anywhere]">{activity.descricao}</p>
+                          <p className="mt-3 text-xs font-semibold">{activity.importancia} · {activityResponsibles(activity).join(", ")}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
           ) : (
             <div className="space-y-5">
               {days.map((day) => {

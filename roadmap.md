@@ -16,3 +16,4 @@
 - [x] Permitir marcar e desmarcar a conclusão de cada responsável.
 - [ ] Executar no banco o SQL atualizado de conclusão reversível — aguardando o responsável.
 - [x] Adicionar alternância entre semana e calendário mensal com navegação entre meses.
+- [x] Substituir a lista mensal no celular por calendário padrão com dias destacados e detalhes ao selecionar uma data.

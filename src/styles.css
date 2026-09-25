@@ -136,6 +136,8 @@
   --color-pet-blue: var(--pet-blue);
   --color-pet-blue-dark: var(--pet-blue-dark);
   --color-pet-gold: var(--pet-gold);
+  --color-calendar-activity: var(--calendar-activity);
+  --color-calendar-activity-foreground: var(--calendar-activity-foreground);
   --color-importance-low: var(--importance-low);
   --color-importance-low-text: var(--importance-low-text);
   --color-importance-medium: var(--importance-medium);
@@ -150,6 +152,8 @@
   --pet-blue: oklch(0.55 0.20 260);
   --pet-blue-dark: oklch(0.35 0.14 260);
   --pet-gold: oklch(0.82 0.17 85);
+  --calendar-activity: oklch(0.9317 0.1354 99);
+  --calendar-activity-foreground: oklch(0.22 0 0);
   --importance-low: oklch(0.72 0.19 145);
   --importance-low-text: oklch(0.35 0.10 145);
   --importance-medium: oklch(0.77 0.16 95);
