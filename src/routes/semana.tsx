@@ -174,12 +174,12 @@ function WeekPage() {
                         onClick={() => setSelectedDate(iso)}
                         className={cn(
                           "h-auto min-h-16 min-w-0 flex-col gap-1 rounded-none border-b border-r border-border px-1 py-2 text-foreground hover:bg-accent sm:min-h-24",
-                          count > 0 && "bg-pet-gold text-card-foreground hover:bg-pet-gold/80",
+                          count > 0 && "bg-calendar-activity text-calendar-activity-foreground hover:bg-calendar-activity/80",
                           selectedDate === iso && "relative z-10 ring-2 ring-inset ring-pet-blue",
                         )}
                       >
                         <span className={cn("flex size-7 items-center justify-center rounded-full text-sm font-semibold", iso === todayISO && "bg-pet-blue text-primary-foreground")}>{day.getDate()}</span>
-                        {count > 0 && <span className="text-[10px] font-semibold leading-tight sm:text-xs">{count} {count === 1 ? "atividade" : "atividades"}</span>}
+                        {count > 0 && <><span className="size-1.5 rounded-full bg-calendar-activity-foreground sm:hidden" aria-hidden="true" /><span className="hidden text-xs font-semibold leading-tight sm:block">{count} {count === 1 ? "atividade" : "atividades"}</span></>}
                       </Button>
                     );
                   })}
