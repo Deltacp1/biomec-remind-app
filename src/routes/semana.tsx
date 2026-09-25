@@ -137,7 +137,7 @@ function WeekPage() {
             ) : (
               <div className="flex w-full items-center justify-between gap-2 sm:w-auto" aria-label="Navegação mensal">
                 <Button type="button" size="icon" variant="outline" aria-label="Mês anterior" title="Mês anterior" onClick={() => changeMonth(-1)}><ChevronLeft /></Button>
-                <h2 className="min-w-40 text-center text-base font-bold capitalize text-foreground" aria-live="polite">{monthFormatter.format(selectedMonth)}</h2>
+                <h2 className="min-w-40 text-center text-base font-bold text-foreground" aria-live="polite">{monthFormatter.format(selectedMonth).replace(/^./, (letter) => letter.toUpperCase())}</h2>
                 <Button type="button" size="icon" variant="outline" aria-label="Próximo mês" title="Próximo mês" onClick={() => changeMonth(1)}><ChevronRight /></Button>
                 <Button type="button" size="sm" variant="outline" onClick={() => { const now = new Date(); setSelectedMonth(new Date(now.getFullYear(), now.getMonth(), 1)); }}>Hoje</Button>
               </div>
