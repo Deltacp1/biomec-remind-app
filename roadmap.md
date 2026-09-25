@@ -15,3 +15,4 @@
 - [x] Pedir confirmação antes de excluir uma atividade.
 - [x] Permitir marcar e desmarcar a conclusão de cada responsável.
 - [ ] Executar no banco o SQL atualizado de conclusão reversível — aguardando o responsável.
+- [x] Adicionar alternância entre semana e calendário mensal com navegação entre meses.
