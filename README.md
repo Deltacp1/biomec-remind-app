@@ -1,7 +1,5 @@
 # PET Biomecânica Lembretes
 
-Crie uma aplicação web responsiva chamada "Sistema de Lembretes" para o grupo PET Biomecanica.
-
 **OBJETIVO:** Um professor cadastra atividades/tarefas e os alunos visualizam no painel.
 
 **ESTRUTURA DA PÁGINA (de cima para baixo):**
@@ -80,7 +78,6 @@ This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9a291eb4-d240-447e-80bc-4a4c09386ad0).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
